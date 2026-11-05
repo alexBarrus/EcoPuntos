@@ -1,6 +1,6 @@
 from functools import wraps
 
-from flask import Flask, flash, redirect, render_template, request, session, url_for
+from flask import Flask, flash, redirect, render_template, request, send_from_directory, session, url_for
 
 import repositorio as repo
 
@@ -42,6 +42,23 @@ def variables_globales():
 @app.template_filter("fecha")
 def formato_fecha(valor):
     return valor.strftime("%d/%m/%Y %H:%M")
+
+
+# ---------------------------------------------------------------------------
+# PWA (aplicación instalable)
+# ---------------------------------------------------------------------------
+
+@app.route("/sw.js")
+def service_worker():
+    # Se sirve desde la raíz para que el service worker controle toda la app.
+    respuesta = send_from_directory(app.static_folder, "js/sw.js", mimetype="application/javascript")
+    respuesta.headers["Cache-Control"] = "no-cache"
+    return respuesta
+
+
+@app.route("/offline")
+def offline():
+    return render_template("offline.html")
 
 
 # ---------------------------------------------------------------------------

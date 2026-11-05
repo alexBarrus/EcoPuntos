@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Sin conexión{% endblock %}
+{% block contenido %}
+<div class="min-h-[70vh] grid place-items-center">
+  <div class="max-w-md">
+    <p class="titulo text-xl mb-8">EcoPuntos</p>
+    <h1 class="titulo text-4xl sm:text-5xl">No hay conexión con el servidor.</h1>
+    <p class="mt-5 text-lg tenue">
+      Revisa tu internet o que la aplicación siga encendida en la computadora
+      que la ejecuta. Tus puntos y entregas no se pierden: están guardados en el servidor.
+    </p>
+    <button type="button" class="boton mt-8" onclick="location.reload()">Intentar de nuevo</button>
+  </div>
+</div>
+{% endblock %}

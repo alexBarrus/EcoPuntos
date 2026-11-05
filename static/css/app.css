@@ -35,6 +35,8 @@
   color-scheme: dark;
 }
 
+[hidden] { display: none !important; }
+
 body {
   background: rgb(var(--papel));
   color: rgb(var(--tinta));

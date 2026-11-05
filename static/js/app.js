@@ -16,6 +16,34 @@ document.querySelectorAll('.cerrar-alerta').forEach(boton => {
   boton.addEventListener('click', () => boton.closest('.alerta').remove());
 });
 
+// ---------- PWA ----------
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Service worker no registrado:', error));
+  });
+}
+
+// El navegador avisa cuando la app se puede instalar; entonces se muestra el botón.
+let avisoInstalacion = null;
+const botonesInstalar = document.querySelectorAll('.btn-instalar');
+
+window.addEventListener('beforeinstallprompt', evento => {
+  evento.preventDefault();
+  avisoInstalacion = evento;
+  botonesInstalar.forEach(b => b.hidden = false);
+});
+
+botonesInstalar.forEach(boton => boton.addEventListener('click', async () => {
+  if (!avisoInstalacion) return;
+  avisoInstalacion.prompt();
+  await avisoInstalacion.userChoice;
+  avisoInstalacion = null;
+  botonesInstalar.forEach(b => b.hidden = true);
+}));
+
+window.addEventListener('appinstalled', () => botonesInstalar.forEach(b => b.hidden = true));
+
 // Colores de texto y líneas para Chart.js, tomados de las variables CSS
 function coloresGrafica() {
   const estilo = getComputedStyle(document.documentElement);

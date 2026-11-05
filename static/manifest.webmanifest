@@ -1,0 +1,21 @@
+{
+  "name": "EcoPuntos",
+  "short_name": "EcoPuntos",
+  "description": "Recicla en los centros de la cooperativa, suma puntos y canjéalos por recompensas.",
+  "lang": "es",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#ECF0E9",
+  "theme_color": "#1B2620",
+  "icons": [
+    { "src": "/static/iconos/icono-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/static/iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/static/iconos/icono-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Centros de acopio", "url": "/centros", "icons": [{ "src": "/static/iconos/icono-192.png", "sizes": "192x192" }] },
+    { "name": "Recompensas", "url": "/recompensas", "icons": [{ "src": "/static/iconos/icono-192.png", "sizes": "192x192" }] }
+  ]
+}
