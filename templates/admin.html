@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block titulo %}Resumen de la cooperativa{% endblock %}
+{% block contenido %}
+<h1 class="titulo text-3xl sm:text-4xl">Resumen de la cooperativa</h1>
+<p class="tenue mt-2">Todo lo recibido en los {{ stats.centros }} centros de acopio.</p>
+
+<section class="grid lg:grid-cols-[1fr_1.4fr] gap-10 mt-10 items-end">
+  <div>
+    <p class="text-lg tenue">Material recibido</p>
+    <p class="cifra text-[5.5rem] sm:text-[8rem] mt-2">{{ stats.kilos|round|int }}<span class="text-[0.4em] align-baseline"> kg</span></p>
+  </div>
+  <dl class="grid grid-cols-2 sm:grid-cols-4 panel divide-x divide-linea">
+    {% for valor, etiqueta in [(stats.usuarios, 'Ciudadanos'), (stats.entregas, 'Entregas'), (stats.canjes, 'Canjes'), (stats.co2|round|int ~ ' kg', 'CO₂ evitado')] %}
+      <div class="px-4 py-4 {{ 'border-t border-linea sm:border-t-0' if loop.index > 2 }}">
+        <dt class="text-sm tenue">{{ etiqueta }}</dt>
+        <dd class="text-2xl font-semibold num mt-1">{{ valor }}</dd>
+      </div>
+    {% endfor %}
+  </dl>
+</section>
+
+<section class="mt-12">
+  <h2 class="titulo text-2xl">Composición</h2>
+  <div class="franja-composicion mt-4 !h-7" role="img" aria-label="Composición de lo recibido por material">
+    {% for f in stats.por_material if f.kilos > 0 %}
+      <span style="width: {{ f.porcentaje }}%; background: {{ f.material.color }}" title="{{ f.material.nombre }}: {{ f.kilos }} kg"></span>
+    {% endfor %}
+  </div>
+  <ul class="mt-4 grid grid-cols-2 sm:grid-cols-5 gap-x-6 gap-y-3 text-sm">
+    {% for f in stats.por_material %}
+      <li>
+        <div class="flex items-center gap-2"><span class="muestra" style="background: {{ f.material.color }}"></span>{{ f.material.nombre }}</div>
+        <div class="num font-semibold mt-0.5 pl-[18px]">{{ f.kilos }} kg <span class="tenue font-normal">{{ f.porcentaje|round|int }}%</span></div>
+      </li>
+    {% endfor %}
+  </ul>
+</section>
+
+<section class="panel p-5 sm:p-6 mt-10">
+  <h2 class="font-semibold">Kilos recibidos por mes</h2>
+  <div class="h-72 mt-4"><canvas id="grafica-kilos" aria-label="Gráfica de kilos recibidos por mes"></canvas></div>
+</section>
+
+<section class="mt-10">
+  <div class="flex border-b border-linea overflow-x-auto" role="tablist">
+    {% for clave, texto in [('usuarios','Usuarios'),('centros','Centros'),('materiales','Materiales'),('recompensas','Recompensas')] %}
+      <button type="button" role="tab" data-pestana="{{ clave }}" class="pestana whitespace-nowrap">{{ texto }}</button>
+    {% endfor %}
+  </div>
+
+  <div class="panel mt-4 overflow-x-auto">
+    <table class="tabla min-w-[560px] tabla-panel" data-panel="usuarios">
+      <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th class="der">Puntos</th></tr></thead>
+      <tbody>
+        {% for u in usuarios %}
+          <tr>
+            <td class="font-medium">{{ u.nombre }}</td><td class="tenue">{{ u.correo }}</td>
+            <td>{{ {'admin':'Administración','encargado':'Encargado de centro','ciudadano':'Ciudadano'}[u.rol] }}</td>
+            <td class="der num">{{ u.puntos }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <table class="tabla min-w-[560px] tabla-panel hidden" data-panel="centros">
+      <thead><tr><th>Centro</th><th>Dirección</th><th>Horario</th><th>Recibe</th></tr></thead>
+      <tbody>
+        {% for c in centros %}
+          <tr>
+            <td class="font-medium">{{ c.nombre }}</td><td class="tenue">{{ c.direccion }}</td><td>{{ c.horario }}</td>
+            <td><span class="flex gap-1">{% for mid in c.materiales %}<span class="muestra" style="background: {{ materiales[mid - 1].color }}" title="{{ materiales[mid - 1].nombre }}"></span>{% endfor %}</span></td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <table class="tabla min-w-[560px] tabla-panel hidden" data-panel="materiales">
+      <thead><tr><th>Material</th><th class="der">Puntos por kg</th><th class="der">CO₂ evitado por kg</th></tr></thead>
+      <tbody>
+        {% for m in materiales %}
+          <tr>
+            <td><span class="flex items-center gap-2 font-medium"><span class="muestra" style="background: {{ m.color }}"></span>{{ m.nombre }}</span></td>
+            <td class="der num">{{ m.puntos_por_kg }}</td><td class="der num">{{ m.co2_por_kg }} kg</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <table class="tabla min-w-[560px] tabla-panel hidden" data-panel="recompensas">
+      <thead><tr><th>Recompensa</th><th class="der">Costo</th><th class="der">Existencias</th></tr></thead>
+      <tbody>
+        {% for r in recompensas %}
+          <tr>
+            <td class="font-medium">{{ r.nombre }}</td><td class="der num">{{ r.costo }} pts</td>
+            <td class="der num {{ 'text-peligro font-semibold' if r.stock == 0 }}">{{ 'Agotada' if r.stock == 0 else r.stock }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.6/dist/chart.umd.min.js"></script>
+<script>
+  crearGraficaKilos('grafica-kilos', {{ grafica|tojson }});
+
+  const pestanas = document.querySelectorAll('.pestana');
+  function mostrar(clave) {
+    pestanas.forEach(p => {
+      const activa = p.dataset.pestana === clave;
+      p.classList.toggle('activa', activa);
+      p.setAttribute('aria-selected', activa);
+    });
+    document.querySelectorAll('.tabla-panel').forEach(t => t.classList.toggle('hidden', t.dataset.panel !== clave));
+  }
+  pestanas.forEach(p => p.addEventListener('click', () => mostrar(p.dataset.pestana)));
+  mostrar('usuarios');
+</script>
+{% endblock %}

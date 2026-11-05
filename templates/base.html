@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}EcoPuntos{% endblock %} | EcoPuntos</title>
+  <script>
+    // Aplica el tema guardado antes de pintar la página (evita parpadeo).
+    try {
+      if (localStorage.getItem('tema') === 'oscuro' ||
+          (!localStorage.getItem('tema') && matchMedia('(prefers-color-scheme: dark)').matches)) {
+        document.documentElement.classList.add('dark');
+      }
+    } catch (e) {}
+  </script>
+  <script src="https://cdn.tailwindcss.com/3.4.16"></script>
+  <script>
+    // Tailwind solo se usa para el acomodo (grid, flex, espacios);
+    // los colores salen de las variables de app.css.
+    const v = n => `rgb(var(--${n}) / <alpha-value>)`;
+    tailwind.config = {
+      darkMode: 'class',
+      theme: { extend: { colors: {
+        papel: v('papel'), superficie: v('superficie'), tinta: v('tinta'), tenue: v('tenue'),
+        linea: v('linea'), bosque: v('bosque'), senal: v('senal'), peligro: v('peligro')
+      } } }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=Saira+Stencil+One&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block cabecera %}{% endblock %}
+</head>
+<body class="min-h-screen antialiased">
+
+{% if usuario %}
+  {% set enlaces = [] %}
+  {% if usuario.rol == 'ciudadano' %}
+    {% set enlaces = [('inicio','Inicio'),('centros','Centros'),('recompensas','Recompensas'),('ranking','Ranking'),('perfil','Mi historial')] %}
+  {% elif usuario.rol == 'encargado' %}
+    {% set enlaces = [('registrar_entrega','Registrar entrega'),('centros','Centros'),('ranking','Ranking')] %}
+  {% else %}
+    {% set enlaces = [('admin','Resumen'),('registrar_entrega','Registrar entrega'),('centros','Centros'),('recompensas','Recompensas'),('ranking','Ranking')] %}
+  {% endif %}
+
+  <header class="bg-superficie border-b border-linea">
+    <div class="max-w-6xl mx-auto px-4 flex items-center gap-4 md:gap-8">
+      <a href="{{ url_for('inicio') }}" class="titulo text-xl py-4">EcoPuntos</a>
+
+      <nav class="hidden md:flex items-center gap-6" aria-label="Principal">
+        {% for endpoint, texto in enlaces %}
+          <a href="{{ url_for(endpoint) }}" class="nav-enlace {{ 'activo' if request.endpoint == endpoint }}">{{ texto }}</a>
+        {% endfor %}
+      </nav>
+
+      <div class="ml-auto flex items-center gap-1 sm:gap-3">
+        {% if usuario.rol == 'ciudadano' %}
+          <a href="{{ url_for('recompensas') }}" class="saldo" title="Tus puntos disponibles">
+            <span class="cifra">{{ usuario.puntos }}</span> pts
+          </a>
+        {% endif %}
+        <div class="hidden sm:block text-right leading-tight">
+          <div class="text-sm font-semibold">{{ usuario.nombre }}</div>
+          <div class="text-xs tenue">{{ {'ciudadano':'Ciudadano','encargado':'Encargado de centro','admin':'Administración'}[usuario.rol] }}</div>
+        </div>
+        <button id="btn-tema" type="button" class="icono-boton" aria-label="Cambiar entre tema claro y oscuro">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z"/></svg>
+        </button>
+        <a href="{{ url_for('logout') }}" class="icono-boton" aria-label="Cerrar sesión" title="Cerrar sesión">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>
+        </a>
+        <button id="btn-menu" type="button" class="icono-boton md:hidden" aria-label="Abrir menú" aria-expanded="false">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <nav id="menu-movil" class="hidden md:hidden border-t border-linea px-4 py-2" aria-label="Principal">
+      {% for endpoint, texto in enlaces %}
+        <a href="{{ url_for(endpoint) }}"
+           class="block py-2.5 font-medium {{ 'text-bosque' if request.endpoint == endpoint else 'tenue' }}">{{ texto }}</a>
+      {% endfor %}
+    </nav>
+  </header>
+  <div class="franja" aria-hidden="true">
+    <span style="background:#2F6FD0"></span><span style="background:#B8884A"></span><span style="background:#3E8E5A"></span><span style="background:#8A949C"></span><span style="background:#D2552B"></span>
+  </div>
+{% endif %}
+
+<main class="max-w-6xl mx-auto px-4 py-8 sm:py-10">
+  {% with mensajes = get_flashed_messages(with_categories=true) %}
+    {% for categoria, mensaje in mensajes %}
+      <div class="aviso alerta mb-6 {{ 'error' if categoria != 'exito' }}" role="status">
+        <span class="flex-1">{{ mensaje }}</span>
+        <button type="button" class="cerrar-alerta tenue hover:text-tinta" aria-label="Cerrar aviso">✕</button>
+      </div>
+    {% endfor %}
+  {% endwith %}
+
+  {% block contenido %}{% endblock %}
+</main>
+
+<script src="{{ url_for('static', filename='js/app.js') }}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

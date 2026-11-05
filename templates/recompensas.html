@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block titulo %}Recompensas{% endblock %}
+{% block contenido %}
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+  <div>
+    <h1 class="titulo text-3xl sm:text-4xl">Recompensas</h1>
+    <p class="tenue mt-2">Beneficios de comercios y programas aliados de la cooperativa.</p>
+  </div>
+  {% if usuario.rol == 'ciudadano' %}
+    <p class="text-lg">Tienes <span class="cifra text-4xl align-[-0.1em]">{{ usuario.puntos }}</span> puntos</p>
+  {% endif %}
+</div>
+
+<ul class="grid md:grid-cols-2 gap-4 mt-8">
+  {% for r in recompensas %}
+    {% set alcanza = usuario.puntos >= r.costo %}
+    <li class="panel p-5 flex gap-5 {{ 'opacity-60' if r.stock == 0 }}">
+      <div class="shrink-0 w-24 text-center">
+        <div class="cifra text-5xl">{{ r.costo }}</div>
+        <div class="text-sm tenue mt-1">puntos</div>
+      </div>
+      <div class="flex-1 min-w-0 flex flex-col">
+        <h3 class="font-semibold text-lg leading-snug">{{ r.nombre }}</h3>
+        <p class="text-sm tenue mt-1 flex-1">{{ r.descripcion }}</p>
+        <div class="mt-4 flex items-center justify-between gap-3">
+          <span class="text-sm {{ 'text-peligro font-semibold' if r.stock == 0 else 'tenue' }}">
+            {% if r.stock == 0 %}Agotada{% elif r.stock <= 5 %}Quedan {{ r.stock }}{% else %}{{ r.stock }} disponibles{% endif %}
+          </span>
+          {% if usuario.rol == 'ciudadano' and r.stock > 0 %}
+            {% if alcanza %}
+              <form method="post" action="{{ url_for('canjear', recompensa_id=r.id) }}"
+                    onsubmit="return confirm('¿Canjear {{ r.nombre }} por {{ r.costo }} puntos?')">
+                <button class="boton">Canjear</button>
+              </form>
+            {% else %}
+              <span class="text-sm">Te faltan <strong class="num">{{ r.costo - usuario.puntos }}</strong></span>
+            {% endif %}
+          {% endif %}
+        </div>
+        {% if usuario.rol == 'ciudadano' and not alcanza and r.stock > 0 %}
+          <div class="h-1 mt-2 bg-linea" aria-hidden="true">
+            <div class="h-full bg-senal" style="width: {{ (usuario.puntos / r.costo * 100)|round }}%"></div>
+          </div>
+        {% endif %}
+      </div>
+    </li>
+  {% endfor %}
+</ul>
+{% endblock %}

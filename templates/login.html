@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% block titulo %}Iniciar sesión{% endblock %}
+{% block contenido %}
+<div class="min-h-[80vh] grid lg:grid-cols-[1.2fr_1fr] gap-12 items-center">
+
+  <section>
+    <p class="titulo text-xl mb-10">EcoPuntos</p>
+    <h1 class="titulo text-5xl sm:text-6xl lg:text-7xl max-w-xl">Lo que separas, suma.</h1>
+    <p class="mt-6 text-lg tenue max-w-md">
+      Lleva tu reciclaje a cualquier centro de la cooperativa. Cada kilo se pesa,
+      se convierte en puntos y los puntos se canjean por beneficios en tu ciudad.
+    </p>
+    <div class="franja-composicion mt-10 max-w-md" aria-hidden="true">
+      <span style="width:30%;background:#2F6FD0"></span><span style="width:26%;background:#B8884A"></span><span style="width:20%;background:#3E8E5A"></span><span style="width:14%;background:#8A949C"></span><span style="width:10%;background:#D2552B"></span>
+    </div>
+    <p class="mt-3 text-sm tenue">Plástico, papel, vidrio, aluminio y electrónicos.</p>
+  </section>
+
+  <section class="w-full max-w-md lg:justify-self-end">
+    <div class="panel p-6 sm:p-8">
+      <h2 class="titulo text-2xl">Inicia sesión</h2>
+
+      <form method="post" class="mt-6 space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1.5" for="correo">Correo electrónico</label>
+          <input class="campo" type="email" id="correo" name="correo" required autofocus autocomplete="email">
+        </div>
+        <div>
+          <label class="block text-sm font-medium mb-1.5" for="password">Contraseña</label>
+          <input class="campo" type="password" id="password" name="password" required autocomplete="current-password">
+        </div>
+        <button class="boton w-full py-3" type="submit">Entrar</button>
+      </form>
+    </div>
+
+    <div class="mt-6 px-1">
+      <p class="text-sm font-semibold mb-2">Cuentas de prueba</p>
+      <ul class="text-sm">
+        {% for correo, clave, rol in [('ana@correo.com','ana123','Ciudadano'),('encargado@ecopuntos.org','encargado123','Encargado de centro'),('admin@ecopuntos.org','admin123','Administración')] %}
+          <li class="flex items-center justify-between gap-3 py-2 {{ 'regla' if not loop.first }}">
+            <span><span class="font-medium">{{ rol }}</span><br><span class="tenue">{{ correo }}</span></span>
+            <button type="button" class="cuenta-prueba enlace" data-correo="{{ correo }}" data-clave="{{ clave }}">Usar</button>
+          </li>
+        {% endfor %}
+      </ul>
+    </div>
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.querySelectorAll('.cuenta-prueba').forEach(b => b.addEventListener('click', () => {
+    document.getElementById('correo').value = b.dataset.correo;
+    document.getElementById('password').value = b.dataset.clave;
+  }));
+</script>
+{% endblock %}

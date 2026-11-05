@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block titulo %}Ranking{% endblock %}
+{% block contenido %}
+<h1 class="titulo text-3xl sm:text-4xl">Ranking</h1>
+<p class="tenue mt-2">Ciudadanos ordenados por kilos reciclados.</p>
+
+{% set maximo = filas[0].kilos if filas else 1 %}
+<ol class="panel mt-8 divide-y divide-linea">
+  {% for fila in filas %}
+    {% set soy_yo = usuario.id == fila.usuario.id %}
+    <li class="grid grid-cols-[2.5rem_1fr_auto] sm:grid-cols-[3.5rem_1fr_2fr_auto] items-center gap-x-4 gap-y-2 px-4 sm:px-5 py-4 {{ 'bg-senal/15' if soy_yo }}">
+      <span class="cifra text-3xl sm:text-4xl {{ '' if loop.index <= 3 else 'tenue' }}">{{ loop.index }}</span>
+      <div class="min-w-0">
+        <div class="font-semibold truncate">{{ fila.usuario.nombre }}{% if soy_yo %} (tú){% endif %}</div>
+        <div class="text-sm tenue">Barrio {{ fila.usuario.barrio }}</div>
+      </div>
+      <div class="hidden sm:block h-2 bg-linea" aria-hidden="true">
+        <div class="h-full bg-bosque" style="width: {{ fila.kilos / maximo * 100 }}%"></div>
+      </div>
+      <div class="text-right">
+        <div class="font-semibold num">{{ fila.kilos }} kg</div>
+        <div class="text-sm tenue num">{{ fila.co2 }} kg CO₂</div>
+      </div>
+    </li>
+  {% endfor %}
+</ol>
+{% endblock %}

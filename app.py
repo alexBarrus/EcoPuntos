@@ -1,0 +1,170 @@
+from functools import wraps
+
+from flask import Flask, flash, redirect, render_template, request, session, url_for
+
+import repositorio as repo
+
+app = Flask(__name__)
+app.secret_key = "cambiar-esta-clave-en-produccion"
+
+
+# ---------------------------------------------------------------------------
+# Sesión y permisos
+# ---------------------------------------------------------------------------
+
+def usuario_actual():
+    if "usuario_id" in session:
+        return repo.obtener_usuario(session["usuario_id"])
+    return None
+
+
+def requiere_rol(*roles):
+    """Protege una ruta: exige sesión iniciada y, si se indican, uno de los roles."""
+    def decorador(vista):
+        @wraps(vista)
+        def envoltura(*args, **kwargs):
+            usuario = usuario_actual()
+            if not usuario:
+                return redirect(url_for("login"))
+            if roles and usuario["rol"] not in roles:
+                flash("No tienes permiso para entrar a esa sección.", "error")
+                return redirect(url_for("inicio"))
+            return vista(*args, **kwargs)
+        return envoltura
+    return decorador
+
+
+@app.context_processor
+def variables_globales():
+    return {"usuario": usuario_actual()}
+
+
+@app.template_filter("fecha")
+def formato_fecha(valor):
+    return valor.strftime("%d/%m/%Y %H:%M")
+
+
+# ---------------------------------------------------------------------------
+# Rutas
+# ---------------------------------------------------------------------------
+
+@app.route("/login", methods=["GET", "POST"])
+def login():
+    if request.method == "POST":
+        usuario = repo.obtener_usuario_por_correo(request.form.get("correo", ""))
+        if usuario and usuario["password"] == request.form.get("password"):
+            session["usuario_id"] = usuario["id"]
+            return redirect(url_for("inicio"))
+        flash("Correo o contraseña incorrectos.", "error")
+    return render_template("login.html")
+
+
+@app.route("/logout")
+def logout():
+    session.clear()
+    return redirect(url_for("login"))
+
+
+@app.route("/")
+@requiere_rol()
+def inicio():
+    usuario = usuario_actual()
+    if usuario["rol"] == "admin":
+        return redirect(url_for("admin"))
+    if usuario["rol"] == "encargado":
+        return redirect(url_for("registrar_entrega"))
+    return render_template(
+        "inicio.html",
+        resumen=repo.resumen_usuario(usuario["id"]),
+        composicion=repo.kilos_por_material(usuario["id"]),
+        grafica=repo.kilos_por_mes(usuario["id"]),
+        entregas=repo.entregas_de_usuario(usuario["id"])[:5],
+    )
+
+
+@app.route("/centros")
+@requiere_rol()
+def centros():
+    return render_template("centros.html", centros=repo.centros, materiales=repo.materiales)
+
+
+@app.route("/recompensas")
+@requiere_rol()
+def recompensas():
+    return render_template("recompensas.html", recompensas=repo.recompensas)
+
+
+@app.route("/recompensas/<int:recompensa_id>/canjear", methods=["POST"])
+@requiere_rol("ciudadano")
+def canjear(recompensa_id):
+    ok, mensaje = repo.canjear_recompensa(session["usuario_id"], recompensa_id)
+    flash(mensaje, "exito" if ok else "error")
+    return redirect(url_for("recompensas"))
+
+
+@app.route("/ranking")
+@requiere_rol()
+def ranking():
+    return render_template("ranking.html", filas=repo.ranking())
+
+
+@app.route("/perfil")
+@requiere_rol("ciudadano")
+def perfil():
+    usuario_id = session["usuario_id"]
+    return render_template(
+        "perfil.html",
+        resumen=repo.resumen_usuario(usuario_id),
+        entregas=repo.entregas_de_usuario(usuario_id),
+        canjes=repo.canjes_de_usuario(usuario_id),
+    )
+
+
+@app.route("/encargado/entrega", methods=["GET", "POST"])
+@requiere_rol("encargado", "admin")
+def registrar_entrega():
+    usuario = usuario_actual()
+    if request.method == "POST":
+        lineas = []
+        for material_id, kilos in zip(request.form.getlist("material_id"), request.form.getlist("kilos")):
+            if material_id and kilos:
+                try:
+                    lineas.append((int(material_id), float(kilos)))
+                except ValueError:
+                    pass
+        ciudadano = repo.obtener_usuario_por_correo(request.form.get("correo", ""))
+        ok, mensaje = repo.registrar_entrega(
+            ciudadano["id"] if ciudadano else None,
+            int(request.form.get("centro_id", 0)),
+            usuario["id"],
+            lineas,
+        )
+        flash(mensaje, "exito" if ok else "error")
+        return redirect(url_for("registrar_entrega"))
+
+    return render_template(
+        "encargado.html",
+        centros=repo.centros,
+        materiales=repo.materiales,
+        ciudadanos=repo.listar_ciudadanos(),
+        recientes=repo.ultimas_entregas(8),
+    )
+
+
+@app.route("/admin")
+@requiere_rol("admin")
+def admin():
+    return render_template(
+        "admin.html",
+        stats=repo.estadisticas_generales(),
+        grafica=repo.kilos_por_mes(),
+        centros=repo.centros,
+        materiales=repo.materiales,
+        recompensas=repo.recompensas,
+        usuarios=repo.usuarios,
+    )
+
+
+if __name__ == "__main__":
+    # host="0.0.0.0" permite abrirla desde el celular en la misma red Wi-Fi.
+    app.run(host="0.0.0.0", port=5000, debug=True)

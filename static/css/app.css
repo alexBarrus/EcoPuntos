@@ -1,0 +1,235 @@
+/*
+  EcoPuntos — sistema visual
+  Idea: el mundo del centro de acopio. Papel reciclado de fondo, tinta verde
+  oscura, los colores de los contenedores para cada material, cifras en
+  letra de esténcil (como lo pintado en los contenedores) y la entrega como
+  una boleta de báscula.
+*/
+
+:root {
+  --papel: 236 240 233;       /* #ECF0E9 fondo, papel reciclado */
+  --superficie: 249 250 247;  /* #F9FAF7 paneles */
+  --tinta: 27 38 32;          /* #1B2620 texto */
+  --tenue: 88 103 94;         /* #58675E texto secundario */
+  --linea: 207 215 203;       /* #CFD7CB bordes y reglas */
+  --bosque: 38 92 66;         /* #265C42 acción principal */
+  --senal: 242 183 5;         /* #F2B705 amarillo de chaleco: puntos */
+  --peligro: 178 52 40;       /* #B23428 errores */
+  --boleta: 244 236 219;      /* #F4ECDB papel de boleta */
+
+  --radio-panel: 6px;
+  --radio-control: 4px;
+  color-scheme: light;
+}
+
+.dark {
+  --papel: 17 23 19;
+  --superficie: 26 34 29;
+  --tinta: 228 235 228;
+  --tenue: 148 163 153;
+  --linea: 45 57 50;
+  --bosque: 112 190 146;
+  --senal: 242 190 40;
+  --peligro: 239 112 96;
+  --boleta: 38 36 30;
+  color-scheme: dark;
+}
+
+body {
+  background: rgb(var(--papel));
+  color: rgb(var(--tinta));
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* ---------- Tipografía ---------- */
+
+.titulo {
+  font-stretch: 112%;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  line-height: 1.1;
+}
+.cifra {
+  font-family: 'Saira Stencil One', 'Archivo', sans-serif;
+  font-weight: 400;
+  line-height: 0.9;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+.num { font-variant-numeric: tabular-nums; }
+.tenue { color: rgb(var(--tenue)); }
+
+/* ---------- Franja de materiales (elemento de identidad) ---------- */
+
+.franja { display: flex; height: 6px; }
+.franja > span { flex: 1; }
+.franja-composicion {
+  display: flex;
+  height: 18px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: rgb(var(--linea));
+}
+.franja-composicion > span { min-width: 2px; }
+
+.muestra {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+/* ---------- Paneles y estructura ---------- */
+
+.panel {
+  background: rgb(var(--superficie));
+  border: 1px solid rgb(var(--linea));
+  border-radius: var(--radio-panel);
+}
+.regla { border-top: 1px solid rgb(var(--linea)); }
+
+/* ---------- Navegación ---------- */
+
+.nav-enlace {
+  padding: 1.25rem 0.25rem 1.1rem;
+  font-weight: 500;
+  color: rgb(var(--tenue));
+  border-bottom: 3px solid transparent;
+}
+.nav-enlace:hover { color: rgb(var(--tinta)); }
+.nav-enlace.activo { color: rgb(var(--tinta)); border-bottom-color: rgb(var(--bosque)); }
+
+.saldo {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.3rem 0.7rem;
+  border-radius: var(--radio-control);
+  background: rgb(var(--senal));
+  color: #1B2620;
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+.saldo .cifra { font-size: 1.15rem; }
+
+/* ---------- Controles ---------- */
+
+.campo {
+  width: 100%;
+  border-radius: var(--radio-control);
+  border: 1px solid rgb(var(--linea));
+  background: rgb(var(--superficie));
+  color: rgb(var(--tinta));
+  padding: 0.6rem 0.75rem;
+  font-size: 0.95rem;
+}
+.campo:focus { outline: none; border-color: rgb(var(--bosque)); box-shadow: 0 0 0 3px rgb(var(--bosque) / 0.2); }
+
+.boton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: var(--radio-control);
+  padding: 0.6rem 1.1rem;
+  font-weight: 600;
+  background: rgb(var(--bosque));
+  color: rgb(var(--superficie));
+  border: 1px solid rgb(var(--bosque));
+}
+.boton:hover { filter: brightness(1.08); }
+.boton:active { transform: translateY(1px); }
+.boton:disabled {
+  background: transparent;
+  color: rgb(var(--tenue));
+  border-color: rgb(var(--linea));
+  cursor: not-allowed;
+  filter: none;
+  transform: none;
+}
+.boton-borde { background: transparent; color: rgb(var(--bosque)); }
+.boton-borde:hover { background: rgb(var(--bosque) / 0.08); filter: none; }
+
+.enlace { color: rgb(var(--bosque)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+
+.icono-boton {
+  width: 2.25rem;
+  height: 2.25rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radio-control);
+  color: rgb(var(--tenue));
+}
+.icono-boton:hover { background: rgb(var(--linea) / 0.6); color: rgb(var(--tinta)); }
+
+:focus-visible { outline: 2px solid rgb(var(--bosque)); outline-offset: 2px; }
+
+/* ---------- Avisos ---------- */
+
+.aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-left: 4px solid rgb(var(--bosque));
+  background: rgb(var(--superficie));
+  border-radius: 0 var(--radio-control) var(--radio-control) 0;
+  font-weight: 500;
+}
+.aviso.error { border-left-color: rgb(var(--peligro)); }
+
+/* ---------- Tablas ---------- */
+
+.tabla { width: 100%; border-collapse: collapse; }
+.tabla th {
+  text-align: left;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgb(var(--tenue));
+  padding: 0.65rem 1rem;
+  border-bottom: 1px solid rgb(var(--linea));
+}
+.tabla td { padding: 0.7rem 1rem; border-bottom: 1px solid rgb(var(--linea) / 0.6); }
+.tabla tbody tr:last-child td { border-bottom: 0; }
+.tabla .der { text-align: right; }
+
+/* ---------- Boleta de báscula ---------- */
+
+.boleta {
+  position: relative;
+  background: rgb(var(--boleta));
+  border-radius: 2px;
+  /* borde dentado arriba y abajo, como una boleta arrancada */
+  -webkit-mask:
+    radial-gradient(circle at 50% 0, transparent 6px, #000 6.5px) top / 20px 51% repeat-x,
+    radial-gradient(circle at 50% 100%, transparent 6px, #000 6.5px) bottom / 20px 51% repeat-x;
+          mask:
+    radial-gradient(circle at 50% 0, transparent 6px, #000 6.5px) top / 20px 51% repeat-x,
+    radial-gradient(circle at 50% 100%, transparent 6px, #000 6.5px) bottom / 20px 51% repeat-x;
+}
+.boleta .punteada { border-top: 1px dashed rgb(var(--tinta) / 0.3); }
+
+/* ---------- Pestañas ---------- */
+
+.pestana {
+  padding: 0.6rem 0.25rem;
+  margin-right: 1.25rem;
+  font-weight: 500;
+  color: rgb(var(--tenue));
+  border-bottom: 2px solid transparent;
+}
+.pestana.activa { color: rgb(var(--tinta)); border-bottom-color: rgb(var(--bosque)); }
+
+/* ---------- Mapa ---------- */
+
+#mapa { height: 480px; border-radius: var(--radio-panel); z-index: 0; }
+@media (max-width: 640px) { #mapa { height: 320px; } }
+.dark .leaflet-tile { filter: brightness(0.7) contrast(1.1) saturate(0.6); }
+.leaflet-popup-content { font-family: 'Archivo', sans-serif; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
