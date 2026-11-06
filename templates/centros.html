@@ -8,9 +8,9 @@
 <p class="tenue mt-2">Elige un material para ver qué centros lo reciben.</p>
 
 <div class="flex flex-wrap gap-2 mt-6 mb-5" role="group" aria-label="Filtrar por material">
-  <button type="button" data-material="" class="filtro campo !w-auto !py-1.5 font-medium">Todos</button>
+  <button type="button" data-material="" class="filtro chip">Todos</button>
   {% for m in materiales %}
-    <button type="button" data-material="{{ m.id }}" class="filtro campo !w-auto !py-1.5 font-medium inline-flex items-center gap-2">
+    <button type="button" data-material="{{ m.id }}" class="filtro chip">
       <span class="muestra" style="background: {{ m.color }}"></span>{{ m.nombre }}
     </button>
   {% endfor %}
@@ -67,21 +67,18 @@
   });
   mapa.fitBounds(L.latLngBounds(centros.map(c => [c.lat, c.lng])), { padding: [40, 40] });
 
+  const reducirMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const botonesCentro = document.querySelectorAll('.centro button');
   botonesCentro.forEach(b => b.addEventListener('click', () => {
     const c = centros.find(x => x.id == b.dataset.id);
-    mapa.flyTo([c.lat, c.lng], 15);
+    if (reducirMovimiento) mapa.setView([c.lat, c.lng], 15);
+    else mapa.flyTo([c.lat, c.lng], 15, { duration: 0.8 });
     marcadores[c.id].openPopup();
   }));
 
   const filtros = document.querySelectorAll('.filtro');
   function filtrar(material) {
-    filtros.forEach(f => {
-      const activo = f.dataset.material === material;
-      f.setAttribute('aria-pressed', activo);
-      f.style.borderColor = activo ? 'rgb(var(--tinta))' : '';
-      f.style.boxShadow = activo ? 'inset 0 0 0 1px rgb(var(--tinta))' : '';
-    });
+    filtros.forEach(f => f.setAttribute('aria-pressed', f.dataset.material === material));
     botonesCentro.forEach(b => {
       const visible = !material || b.dataset.materiales.split(',').includes(material);
       b.parentElement.classList.toggle('hidden', !visible);

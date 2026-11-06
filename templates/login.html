@@ -23,11 +23,13 @@
       <form method="post" class="mt-6 space-y-4">
         <div>
           <label class="block text-sm font-medium mb-1.5" for="correo">Correo electrónico</label>
-          <input class="campo" type="email" id="correo" name="correo" required autofocus autocomplete="email">
+          <input class="campo" type="email" id="correo" name="correo" required autocomplete="email"
+                 value="{{ correo or '' }}" {{ 'autofocus' if not correo }} {{ 'aria-invalid=true' if correo }}>
         </div>
         <div>
           <label class="block text-sm font-medium mb-1.5" for="password">Contraseña</label>
-          <input class="campo" type="password" id="password" name="password" required autocomplete="current-password">
+          <input class="campo" type="password" id="password" name="password" required autocomplete="current-password"
+                 {{ 'autofocus aria-invalid=true' if correo }}>
         </div>
         <button class="boton w-full py-3" type="submit">Entrar</button>
       </form>

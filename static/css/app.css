@@ -19,6 +19,10 @@
 
   --radio-panel: 6px;
   --radio-control: 4px;
+
+  /* Curvas de movimiento: salida rápida para respuestas de la interfaz */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
   color-scheme: light;
 }
 
@@ -35,13 +39,23 @@
   color-scheme: dark;
 }
 
+[hidden] { display: none !important; }
+
 body {
   background: rgb(var(--papel));
   color: rgb(var(--tinta));
   font-family: 'Archivo', system-ui, sans-serif;
   font-size: 15px;
   line-height: 1.5;
+  caret-color: rgb(var(--bosque));
+  scrollbar-color: rgb(var(--tenue) / 0.5) transparent;
 }
+
+/* Superficies del navegador con la paleta del proyecto */
+::selection { background: rgb(var(--senal)); color: #1B2620; }
+
+a, button, select, input, summary { -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+button { user-select: none; }
 
 /* ---------- Tipografía ---------- */
 
@@ -99,7 +113,7 @@ body {
   color: rgb(var(--tenue));
   border-bottom: 3px solid transparent;
 }
-.nav-enlace:hover { color: rgb(var(--tinta)); }
+.nav-enlace { transition: color 150ms ease; }
 .nav-enlace.activo { color: rgb(var(--tinta)); border-bottom-color: rgb(var(--bosque)); }
 
 .saldo {
@@ -114,6 +128,8 @@ body {
   font-size: 0.875rem;
 }
 .saldo .cifra { font-size: 1.15rem; }
+.saldo { transition: filter 150ms ease, transform 160ms var(--ease-out); }
+.saldo:active { transform: scale(0.97); }
 
 /* ---------- Controles ---------- */
 
@@ -125,8 +141,12 @@ body {
   color: rgb(var(--tinta));
   padding: 0.6rem 0.75rem;
   font-size: 0.95rem;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
 }
 .campo:focus { outline: none; border-color: rgb(var(--bosque)); box-shadow: 0 0 0 3px rgb(var(--bosque) / 0.2); }
+.campo[aria-invalid="true"] { border-color: rgb(var(--peligro)); }
+/* En el celular, menos de 16px hace que iOS acerque la pantalla al escribir */
+@media (max-width: 640px) { .campo { font-size: 16px; } }
 
 .boton {
   display: inline-flex;
@@ -139,9 +159,9 @@ body {
   background: rgb(var(--bosque));
   color: rgb(var(--superficie));
   border: 1px solid rgb(var(--bosque));
+  transition: transform 160ms var(--ease-out), filter 150ms ease, background-color 150ms ease;
 }
-.boton:hover { filter: brightness(1.08); }
-.boton:active { transform: translateY(1px); }
+.boton:active { transform: scale(0.97); }
 .boton:disabled {
   background: transparent;
   color: rgb(var(--tenue));
@@ -151,7 +171,6 @@ body {
   transform: none;
 }
 .boton-borde { background: transparent; color: rgb(var(--bosque)); }
-.boton-borde:hover { background: rgb(var(--bosque) / 0.08); filter: none; }
 
 .enlace { color: rgb(var(--bosque)); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 
@@ -162,8 +181,38 @@ body {
   place-items: center;
   border-radius: var(--radio-control);
   color: rgb(var(--tenue));
+  transition: background-color 150ms ease, color 150ms ease, transform 160ms var(--ease-out);
 }
-.icono-boton:hover { background: rgb(var(--linea) / 0.6); color: rgb(var(--tinta)); }
+.icono-boton:active { transform: scale(0.94); }
+.icono-boton:disabled { opacity: 0.35; cursor: not-allowed; transform: none; background: transparent; }
+/* Dedo en lugar de mouse: área táctil de 44px */
+@media (pointer: coarse) { .icono-boton { width: 2.75rem; height: 2.75rem; } }
+
+/* Filtros con estado activo/inactivo */
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: var(--radio-control);
+  border: 1px solid rgb(var(--linea));
+  background: rgb(var(--superficie));
+  font-weight: 500;
+  transition: border-color 150ms ease, box-shadow 150ms ease, transform 160ms var(--ease-out);
+}
+.chip:active { transform: scale(0.97); }
+.chip[aria-pressed="true"] { border-color: rgb(var(--tinta)); box-shadow: inset 0 0 0 1px rgb(var(--tinta)); }
+
+/* Los efectos de hover solo con mouse: en pantallas táctiles se quedan "pegados" */
+@media (hover: hover) and (pointer: fine) {
+  .nav-enlace:hover { color: rgb(var(--tinta)); }
+  .boton:hover { filter: brightness(1.08); }
+  .boton-borde:hover { background: rgb(var(--bosque) / 0.08); filter: none; }
+  .boton:disabled:hover { filter: none; }
+  .icono-boton:hover { background: rgb(var(--linea) / 0.6); color: rgb(var(--tinta)); }
+  .saldo:hover { filter: brightness(1.05); }
+  .chip:hover { border-color: rgb(var(--tenue)); }
+}
 
 :focus-visible { outline: 2px solid rgb(var(--bosque)); outline-offset: 2px; }
 
@@ -174,12 +223,25 @@ body {
   align-items: flex-start;
   gap: 0.75rem;
   padding: 0.75rem 1rem;
-  border-left: 4px solid rgb(var(--bosque));
-  background: rgb(var(--superficie));
-  border-radius: 0 var(--radio-control) var(--radio-control) 0;
+  border: 1px solid rgb(var(--bosque) / 0.35);
+  background: rgb(var(--bosque) / 0.08);
+  border-radius: var(--radio-control);
   font-weight: 500;
+  transition: opacity 200ms ease, transform 240ms var(--ease-out);
 }
-.aviso.error { border-left-color: rgb(var(--peligro)); }
+.aviso.error { border-color: rgb(var(--peligro) / 0.4); background: rgb(var(--peligro) / 0.08); }
+.aviso .icono-aviso { flex-shrink: 0; margin-top: 0.15rem; color: rgb(var(--bosque)); }
+.aviso.error .icono-aviso { color: rgb(var(--peligro)); }
+@starting-style { .aviso { opacity: 0; transform: translateY(-6px); } }
+
+/* Canje exitoso: la boleta "sale de la impresora" (evento poco frecuente) */
+.aviso-canje {
+  display: block;
+  padding: 1.25rem 1.5rem 1.4rem;
+  transition: clip-path 520ms var(--ease-out), opacity 200ms ease;
+  clip-path: inset(0 0 0 0);
+}
+@starting-style { .aviso-canje { clip-path: inset(0 0 100% 0); opacity: 0.6; } }
 
 /* ---------- Tablas ---------- */
 
@@ -221,7 +283,9 @@ body {
   color: rgb(var(--tenue));
   border-bottom: 2px solid transparent;
 }
+.pestana { transition: color 150ms ease, border-color 150ms ease; }
 .pestana.activa { color: rgb(var(--tinta)); border-bottom-color: rgb(var(--bosque)); }
+@media (hover: hover) and (pointer: fine) { .pestana:hover { color: rgb(var(--tinta)); } }
 
 /* ---------- Mapa ---------- */
 
@@ -230,6 +294,10 @@ body {
 .dark .leaflet-tile { filter: brightness(0.7) contrast(1.1) saturate(0.6); }
 .leaflet-popup-content { font-family: 'Archivo', sans-serif; }
 
+/* Movimiento reducido: sin desplazamientos ni escalas; los fundidos de opacidad se quedan */
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .boton:active, .icono-boton:active, .chip:active, .saldo:active { transform: none; }
+  @starting-style { .aviso { transform: none; } }
+  .aviso-canje { transition: opacity 200ms ease; }
+  @starting-style { .aviso-canje { clip-path: inset(0 0 0 0); opacity: 0; } }
 }

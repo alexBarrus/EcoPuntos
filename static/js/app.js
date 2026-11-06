@@ -12,8 +12,17 @@ document.getElementById('btn-menu')?.addEventListener('click', e => {
   e.currentTarget.setAttribute('aria-expanded', abierto);
 });
 
+// Cerrar un aviso: sale más rápido de lo que entró
 document.querySelectorAll('.cerrar-alerta').forEach(boton => {
-  boton.addEventListener('click', () => boton.closest('.alerta').remove());
+  boton.addEventListener('click', () => {
+    const aviso = boton.closest('.alerta');
+    const reducir = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const salida = aviso.animate(
+      [{ opacity: 1, transform: 'none' }, { opacity: 0, transform: reducir ? 'none' : 'translateY(-4px)' }],
+      { duration: 150, easing: 'ease-out', fill: 'forwards' }
+    );
+    salida.onfinish = () => aviso.remove();
+  });
 });
 
 // Colores de texto y líneas para Chart.js, tomados de las variables CSS
@@ -40,7 +49,8 @@ function crearGraficaKilos(idCanvas, datos) {
     options: {
       responsive: true,
       maintainAspectRatio: false,
-      animation: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? false : { duration: 500 },
+      // Datos funcionales que se consultan seguido: se muestran de inmediato, sin animar
+      animation: false,
       plugins: {
         legend: { display: false },
         tooltip: { callbacks: { label: ctx => `${ctx.dataset.label}: ${ctx.parsed.y} kg` } }

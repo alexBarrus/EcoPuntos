@@ -10,16 +10,19 @@
       <div class="grid sm:grid-cols-2 gap-4">
         <div>
           <label class="block text-sm font-medium mb-1.5" for="correo">Correo del ciudadano</label>
-          <input class="campo" list="lista-ciudadanos" id="correo" name="correo" required autocomplete="off">
+          <input class="campo" type="email" list="lista-ciudadanos" id="correo" name="correo" required autocomplete="off" autofocus
+                 value="{{ previo.correo if previo else '' }}" aria-describedby="nombre-ciudadano">
           <datalist id="lista-ciudadanos">
             {% for c in ciudadanos %}<option value="{{ c.correo }}">{{ c.nombre }}</option>{% endfor %}
           </datalist>
+          <p id="nombre-ciudadano" class="text-sm mt-1.5 min-h-[1.25rem] tenue" aria-live="polite"></p>
         </div>
         <div>
           <label class="block text-sm font-medium mb-1.5" for="centro_id">Centro</label>
           <select class="campo" id="centro_id" name="centro_id">
+            {% set centro_elegido = previo.centro_id if previo else usuario.centro_id %}
             {% for c in centros %}
-              <option value="{{ c.id }}" {{ 'selected' if usuario.centro_id == c.id }}>{{ c.nombre }}</option>
+              <option value="{{ c.id }}" {{ 'selected' if centro_elegido == c.id }}>{{ c.nombre }}</option>
             {% endfor %}
           </select>
         </div>
@@ -72,7 +75,9 @@
     <select class="campo" name="material_id" aria-label="Material"></select>
     <input class="campo num" type="number" name="kilos" min="0.1" step="0.1" required aria-label="Kilos">
     <span class="puntos-linea text-right font-semibold num">0</span>
-    <button type="button" class="quitar icono-boton" aria-label="Quitar material">✕</button>
+    <button type="button" class="quitar icono-boton" aria-label="Quitar material">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+    </button>
   </div>
 </template>
 {% endblock %}
@@ -81,6 +86,9 @@
 <script>
   const materiales = {{ materiales|tojson }};
   const centros = {{ centros|tojson }};
+  // Solo correo y nombre: el resto de los datos del usuario no se envía al navegador
+  const ciudadanos = { {% for c in ciudadanos %}{{ c.correo|tojson }}: {{ c.nombre|tojson }}{{ ',' if not loop.last }}{% endfor %} };
+  const previo = {{ previo|tojson }};
   const contenedor = document.getElementById('lineas');
   const selectCentro = document.getElementById('centro_id');
 
@@ -106,11 +114,18 @@
     });
     document.getElementById('total-kilos').textContent = kilos.toFixed(1);
     document.getElementById('total-puntos').textContent = puntos;
+    // Con un solo material no hay nada que quitar
+    const unaSola = contenedor.children.length === 1;
+    contenedor.querySelectorAll('.quitar').forEach(b => b.disabled = unaSola);
   }
 
-  function agregarLinea() {
+  function agregarLinea(valores) {
     const linea = document.getElementById('plantilla-linea').content.firstElementChild.cloneNode(true);
     opcionesMateriales(linea.querySelector('select'));
+    if (valores) {
+      linea.querySelector('select').value = valores.material_id;
+      linea.querySelector('[name=kilos]').value = valores.kilos;
+    }
     linea.querySelector('.quitar').addEventListener('click', () => {
       if (contenedor.children.length > 1) { linea.remove(); recalcular(); }
     });
@@ -123,7 +138,24 @@
     contenedor.querySelectorAll('select').forEach(opcionesMateriales);
     recalcular();
   });
-  document.getElementById('agregar-linea').addEventListener('click', agregarLinea);
-  agregarLinea();
+  document.getElementById('agregar-linea').addEventListener('click', () => {
+    agregarLinea();
+    contenedor.lastElementChild.querySelector('select').focus();
+  });
+
+  // Muestra el nombre del ciudadano en cuanto el correo coincide, para confirmar a quién se le abona
+  const campoCorreo = document.getElementById('correo');
+  const nombreCiudadano = document.getElementById('nombre-ciudadano');
+  function mostrarNombre() {
+    const nombre = ciudadanos[campoCorreo.value.trim().toLowerCase()];
+    nombreCiudadano.textContent = nombre ? `Se abonará a ${nombre}` : '';
+    nombreCiudadano.classList.toggle('text-bosque', Boolean(nombre));
+    nombreCiudadano.classList.toggle('font-medium', Boolean(nombre));
+  }
+  campoCorreo.addEventListener('input', mostrarNombre);
+
+  if (previo && previo.lineas.length) previo.lineas.forEach(agregarLinea);
+  else agregarLinea();
+  mostrarNombre();
 </script>
 {% endblock %}

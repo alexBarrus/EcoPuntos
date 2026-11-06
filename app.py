@@ -55,8 +55,8 @@ def login():
         if usuario and usuario["password"] == request.form.get("password"):
             session["usuario_id"] = usuario["id"]
             return redirect(url_for("inicio"))
-        flash("Correo o contraseña incorrectos.", "error")
-    return render_template("login.html")
+        flash("El correo o la contraseña no coinciden. Revisa los dos e inténtalo de nuevo.", "error")
+    return render_template("login.html", correo=request.form.get("correo", ""))
 
 
 @app.route("/logout")
@@ -98,7 +98,12 @@ def recompensas():
 @requiere_rol("ciudadano")
 def canjear(recompensa_id):
     ok, mensaje = repo.canjear_recompensa(session["usuario_id"], recompensa_id)
-    flash(mensaje, "exito" if ok else "error")
+    if ok:
+        canje = repo.canjes_de_usuario(session["usuario_id"])[0]
+        flash({"recompensa": canje["recompensa"]["nombre"], "costo": canje["recompensa"]["costo"],
+               "codigo": canje["codigo"]}, "canje")
+    else:
+        flash(mensaje, "error")
     return redirect(url_for("recompensas"))
 
 
@@ -132,22 +137,35 @@ def registrar_entrega():
                     lineas.append((int(material_id), float(kilos)))
                 except ValueError:
                     pass
-        ciudadano = repo.obtener_usuario_por_correo(request.form.get("correo", ""))
+        correo = request.form.get("correo", "")
+        centro_id = int(request.form.get("centro_id", 0))
+        ciudadano = repo.obtener_usuario_por_correo(correo)
         ok, mensaje = repo.registrar_entrega(
             ciudadano["id"] if ciudadano else None,
-            int(request.form.get("centro_id", 0)),
+            centro_id,
             usuario["id"],
             lineas,
         )
-        flash(mensaje, "exito" if ok else "error")
-        return redirect(url_for("registrar_entrega"))
+        if ok:
+            flash(mensaje, "exito")
+            return redirect(url_for("registrar_entrega"))
+        # Si hubo un error se vuelve a mostrar la boleta con lo capturado, para no perderlo.
+        flash(mensaje, "error")
+        previo = {"correo": correo, "centro_id": centro_id,
+                  "lineas": [{"material_id": m, "kilos": k} for m, k in lineas]}
+        return _pantalla_entrega(previo)
 
+    return _pantalla_entrega()
+
+
+def _pantalla_entrega(previo=None):
     return render_template(
         "encargado.html",
         centros=repo.centros,
         materiales=repo.materiales,
         ciudadanos=repo.listar_ciudadanos(),
         recientes=repo.ultimas_entregas(8),
+        previo=previo,
     )
 
 

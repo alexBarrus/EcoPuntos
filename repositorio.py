@@ -163,6 +163,7 @@ def resumen_usuario(usuario_id):
         "entregas": sum(1 for e in entregas if e["usuario_id"] == usuario_id),
         "kilos": round(sum(d["kilos"] for d in detalles), 1),
         "co2": round(_co2_de(detalles), 1),
+        "participantes": len(listar_ciudadanos()),
         "posicion": next((i + 1 for i, fila in enumerate(ranking()) if fila["usuario"]["id"] == usuario_id), None),
     }
 
@@ -252,11 +253,11 @@ def registrar_entrega(usuario_id, centro_id, encargado_id, lineas):
     usuario = obtener_usuario(usuario_id)
     centro = obtener_centro(centro_id)
     if not usuario or usuario["rol"] != "ciudadano":
-        return False, "El ciudadano no existe."
+        return False, "No hay ningún ciudadano con ese correo. Elígelo de la lista o pídele que lo confirme."
     if not centro:
         return False, "El centro no existe."
     if not lineas:
-        return False, "Agrega al menos un material."
+        return False, "Agrega al menos un material con sus kilos."
 
     detalles = []
     for material_id, kilos in lineas:
