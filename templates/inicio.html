@@ -1,29 +1,39 @@
 {% extends "base.html" %}
 {% block titulo %}Inicio{% endblock %}
 {% block contenido %}
-<section class="grid lg:grid-cols-[1.4fr_1fr] gap-10 items-end">
+<section class="grid lg:grid-cols-[1.5fr_1fr] gap-10 items-end">
   <div>
-    <p class="text-lg tenue">Hola, {{ usuario.nombre.split()[0] }}. Tienes</p>
-    <p class="cifra text-[6.5rem] sm:text-[9rem] lg:text-[11rem] mt-2">{{ usuario.puntos }}</p>
-    <p class="mt-3 text-lg">puntos para canjear. <a href="{{ url_for('recompensas') }}" class="enlace">Ver recompensas</a></p>
+    <p class="text-xl tenue">Hola, {{ usuario.nombre.split()[0] }}. Tienes</p>
+    <p class="display text-[8rem] sm:text-[11rem] lg:text-[14rem] -ml-1">{{ usuario.puntos }}</p>
+    <p class="text-2xl font-medium mt-2">puntos para canjear</p>
+    <div class="flex flex-wrap gap-3 mt-7">
+      <a href="{{ url_for('recompensas') }}" class="boton">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 11h16v9H4zM2 7h20v4H2zM12 7v13M12 7c-1.5-3-5-3-5-1s3 1 5 1zm0 0c1.5-3 5-3 5-1s-3 1-5 1z"/></svg>
+        Ver recompensas
+      </a>
+      <a href="{{ url_for('centros') }}" class="boton-fantasma">Buscar centro</a>
+    </div>
   </div>
 
-  <dl class="panel divide-y divide-linea">
-    <div class="flex items-baseline justify-between px-5 py-4">
-      <dt class="tenue">Reciclado</dt><dd class="text-2xl font-semibold num">{{ resumen.kilos }} kg</dd>
+  <dl class="vidrio divide">
+    <div class="flex items-baseline justify-between px-6 py-5">
+      <dt class="tenue">Reciclado</dt><dd class="display text-4xl">{{ resumen.kilos }} <span class="text-xl">kg</span></dd>
     </div>
-    <div class="flex items-baseline justify-between px-5 py-4">
-      <dt class="tenue">CO₂ evitado</dt><dd class="text-2xl font-semibold num">{{ resumen.co2 }} kg</dd>
+    <div class="flex items-baseline justify-between px-6 py-5">
+      <dt class="tenue">CO₂ evitado</dt><dd class="display text-4xl">{{ resumen.co2 }} <span class="text-xl">kg</span></dd>
     </div>
-    <div class="flex items-baseline justify-between px-5 py-4">
-      <dt class="tenue">Lugar en el ranking</dt><dd class="text-2xl font-semibold num">{{ resumen.posicion }} <span class="text-base font-normal tenue">de {{ resumen.participantes }}</span></dd>
+    <div class="flex items-baseline justify-between px-6 py-5">
+      <dt class="tenue">Lugar en el ranking</dt><dd class="display text-4xl">{{ resumen.posicion }} <span class="text-xl tenue">de {{ resumen.participantes }}</span></dd>
     </div>
   </dl>
 </section>
 
-<section class="mt-14">
-  <h2 class="titulo text-2xl">Lo que has separado</h2>
-  <div class="franja-composicion mt-4" role="img" aria-label="Composición de tu reciclaje por material">
+<section class="mt-10">
+  <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4">
+    <h2 class="titulo text-2xl">Lo que has separado</h2>
+    <span class="text-sm tenue">Tu material principal es {{ fondo.nombre|lower }}</span>
+  </div>
+  <div class="composicion mt-4" role="img" aria-label="Composición de tu reciclaje por material">
     {% for f in composicion if f.kilos > 0 %}
       <span style="width: {{ f.porcentaje }}%; background: {{ f.material.color }}" title="{{ f.material.nombre }}: {{ f.kilos }} kg"></span>
     {% endfor %}
@@ -38,28 +48,28 @@
   </ul>
 </section>
 
-<div class="grid lg:grid-cols-[1.6fr_1fr] gap-6 mt-14">
-  <section class="panel p-5 sm:p-6">
+<div class="grid lg:grid-cols-[1.6fr_1fr] gap-5 mt-12">
+  <section class="vidrio p-5 sm:p-6">
     <h2 class="font-semibold">Kilos por mes</h2>
     <p class="text-sm tenue">Últimos seis meses, con los mismos colores por material.</p>
     <div class="h-72 mt-4"><canvas id="grafica-kilos" aria-label="Gráfica de kilos reciclados por mes"></canvas></div>
   </section>
 
-  <section class="panel p-5 sm:p-6">
+  <section class="vidrio p-5 sm:p-6">
     <div class="flex items-baseline justify-between">
       <h2 class="font-semibold">Últimas entregas</h2>
       <a href="{{ url_for('perfil') }}" class="enlace text-sm">Historial completo</a>
     </div>
-    <ul class="mt-3">
+    <ul class="mt-2 divide">
       {% for e in entregas %}
-        <li class="py-3 {{ 'regla' if not loop.first }}">
+        <li class="py-3">
           <div class="flex items-baseline justify-between gap-3">
             <span class="font-medium">{{ e.centro.nombre }}</span>
-            <span class="font-semibold num text-bosque">+{{ e.puntos }}</span>
+            <span class="font-semibold num">+{{ e.puntos }}</span>
           </div>
-          <div class="flex items-center gap-2 mt-1 text-sm tenue">
-            {% for m in e.materiales %}<span class="muestra" style="background: {{ m.color }}" title="{{ m.nombre }}"></span>{% endfor %}
-            <span class="num">{{ e.kilos }} kg, {{ e.fecha.strftime('%d/%m/%Y') }}</span>
+          <div class="flex items-center gap-1.5 mt-1 text-sm tenue">
+            {% for m in e.materiales %}<span class="muestra" style="background: {{ m.color }}" aria-hidden="true"></span>{% endfor %}
+            <span class="num ml-1">{{ e.materiales|map(attribute='nombre')|join(', ') }}: {{ e.kilos }} kg, {{ e.fecha.strftime('%d/%m/%Y') }}</span>
           </div>
         </li>
       {% else %}

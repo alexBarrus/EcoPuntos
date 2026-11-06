@@ -1,28 +1,29 @@
 {% extends "base.html" %}
 {% block titulo %}Mi historial{% endblock %}
+{% block cuerpo_clase %}escena-densa{% endblock %}
 {% block contenido %}
-<h1 class="titulo text-3xl sm:text-4xl">{{ usuario.nombre }}</h1>
-<p class="tenue mt-2">{{ usuario.correo }}, barrio {{ usuario.barrio }}</p>
+<h1 class="display text-6xl sm:text-7xl">{{ usuario.nombre }}</h1>
+<p class="text-lg tenue mt-3">{{ usuario.correo }}, barrio {{ usuario.barrio }}</p>
 <p class="mt-4 text-lg">
   <span class="num font-semibold">{{ resumen.entregas }}</span> entregas,
   <span class="num font-semibold">{{ resumen.kilos }} kg</span> reciclados y
   <span class="num font-semibold">{{ usuario.puntos }}</span> puntos disponibles.
 </p>
 
-<div class="grid lg:grid-cols-[1.8fr_1fr] gap-6 mt-10">
-  <section class="panel overflow-hidden">
-    <h2 class="font-semibold px-5 pt-5 pb-3">Entregas</h2>
+<div class="grid lg:grid-cols-[1.8fr_1fr] gap-5 mt-10">
+  <section class="vidrio overflow-hidden">
+    <h2 class="font-semibold px-5 pt-5 pb-2">Entregas</h2>
     <div class="overflow-x-auto">
-      <table class="tabla min-w-[520px]">
+      <table class="tabla min-w-[620px]">
         <thead><tr><th>Fecha</th><th>Centro</th><th>Materiales</th><th class="der">Kilos</th><th class="der">Puntos</th></tr></thead>
         <tbody>
           {% for e in entregas %}
             <tr>
               <td class="whitespace-nowrap num">{{ e.fecha.strftime('%d/%m/%Y') }}</td>
               <td>{{ e.centro.nombre }}</td>
-              <td><span class="flex gap-1">{% for m in e.materiales %}<span class="muestra" style="background: {{ m.color }}" title="{{ m.nombre }}"></span>{% endfor %}</span></td>
+              <td class="text-sm">{% for m in e.materiales %}<span class="inline-flex items-center gap-1.5 mr-3 whitespace-nowrap"><span class="muestra" style="background: {{ m.color }}" aria-hidden="true"></span>{{ m.nombre }}</span>{% endfor %}</td>
               <td class="der num">{{ e.kilos }}</td>
-              <td class="der num font-semibold text-bosque">+{{ e.puntos }}</td>
+              <td class="der num font-semibold">+{{ e.puntos }}</td>
             </tr>
           {% else %}
             <tr><td colspan="5" class="tenue">Todavía no hay entregas registradas.</td></tr>
@@ -36,16 +37,16 @@
     <h2 class="font-semibold mb-3">Canjes</h2>
     <ul class="space-y-4">
       {% for c in canjes %}
-        <li class="boleta px-5 py-5">
+        <li class="vidrio p-5">
           <div class="font-semibold">{{ c.recompensa.nombre }}</div>
           <div class="text-sm tenue num">{{ c.fecha|fecha }}, {{ c.recompensa.costo }} puntos</div>
-          <div class="punteada mt-3 pt-3 flex items-baseline justify-between">
-            <span class="text-sm">Código</span>
-            <span class="cifra text-2xl">{{ c.codigo }}</span>
+          <div class="regla mt-3 pt-3 flex items-end justify-between">
+            <span class="text-sm tenue">Código</span>
+            <span class="display text-3xl">{{ c.codigo }}</span>
           </div>
         </li>
       {% else %}
-        <li class="panel p-5 tenue">Aún no has canjeado nada. <a class="enlace" href="{{ url_for('recompensas') }}">Ver recompensas</a></li>
+        <li class="vidrio p-5 tenue">Aún no has canjeado nada. <a class="enlace" href="{{ url_for('recompensas') }}">Ver recompensas</a></li>
       {% endfor %}
     </ul>
   </section>

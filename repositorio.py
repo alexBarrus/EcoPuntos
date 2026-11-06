@@ -16,11 +16,17 @@ import random
 
 materiales = [
     # Los colores siguen el código de los contenedores de separación.
-    {"id": 1, "nombre": "Plástico PET", "puntos_por_kg": 10, "co2_por_kg": 1.5, "color": "#2F6FD0", "icono": "🧴"},
-    {"id": 2, "nombre": "Papel y cartón", "puntos_por_kg": 5, "co2_por_kg": 0.9, "color": "#B8884A", "icono": "📦"},
-    {"id": 3, "nombre": "Vidrio", "puntos_por_kg": 4, "co2_por_kg": 0.3, "color": "#3E8E5A", "icono": "🍾"},
-    {"id": 4, "nombre": "Aluminio", "puntos_por_kg": 20, "co2_por_kg": 9.0, "color": "#8A949C", "icono": "🥫"},
-    {"id": 5, "nombre": "Electrónicos", "puntos_por_kg": 25, "co2_por_kg": 2.0, "color": "#D2552B", "icono": "🔌"},
+    # "foto" es la imagen de fondo del material (Unsplash, licencia gratuita); "autor" es su crédito.
+    {"id": 1, "nombre": "Plástico PET", "puntos_por_kg": 10, "co2_por_kg": 1.5, "color": "#4F8BE8", "icono": "🧴",
+     "foto": "photo-1756362399416-503694e40cf5", "autor": "Engin Akyurt"},
+    {"id": 2, "nombre": "Papel y cartón", "puntos_por_kg": 5, "co2_por_kg": 0.9, "color": "#C99A5B", "icono": "📦",
+     "foto": "photo-1781243680823-aae6c7f1ff12", "autor": "popandzebra"},
+    {"id": 3, "nombre": "Vidrio", "puntos_por_kg": 4, "co2_por_kg": 0.3, "color": "#4FAE6E", "icono": "🍾",
+     "foto": "photo-1481761289552-381112059e05", "autor": "travelwithlace"},
+    {"id": 4, "nombre": "Aluminio", "puntos_por_kg": 20, "co2_por_kg": 9.0, "color": "#A3ADB5", "icono": "🥫",
+     "foto": "photo-1721622248651-6189e9663ab1", "autor": "Engin Akyurt"},
+    {"id": 5, "nombre": "Electrónicos", "puntos_por_kg": 25, "co2_por_kg": 2.0, "color": "#E8693A", "icono": "🔌",
+     "foto": "photo-1717667745934-53091623e8ee", "autor": "Nathan Cima"},
 ]
 
 # Coordenadas de ejemplo: cámbialas por las de tu ciudad.
@@ -177,6 +183,21 @@ def kilos_por_material(usuario_id=None):
         kilos = sum(d["kilos"] for d in detalles if d["material_id"] == m["id"])
         filas.append({"material": m, "kilos": round(kilos, 1), "porcentaje": round(kilos / total * 100, 1)})
     return sorted(filas, key=lambda f: f["kilos"], reverse=True)
+
+
+def material_principal(usuario_id=None):
+    """El material con más kilos: su foto es el fondo de la pantalla."""
+    composicion = kilos_por_material(usuario_id)
+    return composicion[0]["material"] if composicion[0]["kilos"] > 0 else obtener_material(2)
+
+
+def material_principal_reciente(cantidad=20):
+    """El material con más kilos en las últimas entregas registradas."""
+    kilos = {}
+    for e in entregas[-cantidad:]:
+        for d in e["detalles"]:
+            kilos[d["material_id"]] = kilos.get(d["material_id"], 0) + d["kilos"]
+    return obtener_material(max(kilos, key=kilos.get)) if kilos else obtener_material(2)
 
 
 def kilos_por_mes(usuario_id=None, meses=6):

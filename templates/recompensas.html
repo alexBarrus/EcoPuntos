@@ -1,49 +1,45 @@
 {% extends "base.html" %}
 {% block titulo %}Recompensas{% endblock %}
 {% block contenido %}
-<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+<div class="flex flex-col sm:flex-row sm:items-end justify-between gap-6">
   <div>
-    <h1 class="titulo text-3xl sm:text-4xl">Recompensas</h1>
-    <p class="tenue mt-2">Beneficios de comercios y programas aliados de la cooperativa.</p>
+    <h1 class="display text-6xl sm:text-7xl">Recompensas</h1>
+    <p class="text-lg tenue mt-3">Beneficios de comercios y programas aliados de la cooperativa.</p>
   </div>
   {% if usuario.rol == 'ciudadano' %}
-    <p class="text-lg">Tienes <span class="cifra text-4xl align-[-0.1em]">{{ usuario.puntos }}</span> puntos</p>
+    <p class="text-lg sm:text-right">Tienes<br><span class="display text-6xl">{{ usuario.puntos }}</span> puntos</p>
   {% endif %}
 </div>
 
-<ul class="grid md:grid-cols-2 gap-4 mt-8">
-  {% for r in recompensas %}
+<ol class="vidrio divide mt-10" aria-label="Recompensas ordenadas por costo">
+  {% for r in recompensas|sort(attribute='costo') %}
     {% set alcanza = usuario.puntos >= r.costo %}
-    <li class="panel p-5 flex gap-5 {{ 'opacity-60' if r.stock == 0 }}">
-      <div class="shrink-0 w-24 text-center">
-        <div class="cifra text-5xl">{{ r.costo }}</div>
-        <div class="text-sm tenue mt-1">puntos</div>
+    <li class="grid grid-cols-[5rem_1fr] sm:grid-cols-[7rem_1fr_auto] items-center gap-x-6 gap-y-3 px-5 sm:px-7 py-5 {{ 'opacity-55' if r.stock == 0 }}">
+      <div>
+        <div class="display text-6xl">{{ r.costo }}</div>
+        <div class="text-sm tenue">puntos</div>
       </div>
-      <div class="flex-1 min-w-0 flex flex-col">
-        <h3 class="font-semibold text-lg leading-snug">{{ r.nombre }}</h3>
-        <p class="text-sm tenue mt-1 flex-1">{{ r.descripcion }}</p>
-        <div class="mt-4 flex items-center justify-between gap-3">
-          <span class="text-sm {{ 'text-peligro font-semibold' if r.stock == 0 else 'tenue' }}">
-            {% if r.stock == 0 %}Agotada{% elif r.stock <= 5 %}Quedan {{ r.stock }}{% else %}{{ r.stock }} disponibles{% endif %}
-          </span>
-          {% if usuario.rol == 'ciudadano' and r.stock > 0 %}
-            {% if alcanza %}
-              <form method="post" action="{{ url_for('canjear', recompensa_id=r.id) }}"
-                    onsubmit="return confirm('¿Canjear {{ r.nombre }} por {{ r.costo }} puntos?')">
-                <button class="boton">Canjear</button>
-              </form>
-            {% else %}
-              <span class="text-sm">Te faltan <strong class="num">{{ r.costo - usuario.puntos }}</strong></span>
-            {% endif %}
+      <div class="min-w-0">
+        <h2 class="font-semibold text-lg leading-snug">{{ r.nombre }}</h2>
+        <p class="text-sm tenue mt-0.5">{{ r.descripcion }}</p>
+        <p class="text-sm mt-1.5 {{ 'text-peligro font-semibold' if r.stock == 0 else 'tenue' }}">
+          {% if r.stock == 0 %}Agotada{% elif r.stock <= 5 %}Quedan {{ r.stock }}{% else %}{{ r.stock }} disponibles{% endif %}
+        </p>
+      </div>
+      <div class="col-span-2 sm:col-span-1 sm:w-48 sm:text-right">
+        {% if usuario.rol == 'ciudadano' and r.stock > 0 %}
+          {% if alcanza %}
+            <form method="post" action="{{ url_for('canjear', recompensa_id=r.id) }}"
+                  onsubmit="return confirm('¿Canjear {{ r.nombre }} por {{ r.costo }} puntos?')">
+              <button class="boton w-full sm:w-auto">Canjear</button>
+            </form>
+          {% else %}
+            <p class="text-sm">Te faltan <strong class="num">{{ r.costo - usuario.puntos }}</strong> puntos</p>
+            <div class="pista mt-2" aria-hidden="true"><span style="width: {{ (usuario.puntos / r.costo * 100)|round }}%"></span></div>
           {% endif %}
-        </div>
-        {% if usuario.rol == 'ciudadano' and not alcanza and r.stock > 0 %}
-          <div class="h-1 mt-2 bg-linea" aria-hidden="true">
-            <div class="h-full bg-senal" style="width: {{ (usuario.puntos / r.costo * 100)|round }}%"></div>
-          </div>
         {% endif %}
       </div>
     </li>
   {% endfor %}
-</ul>
+</ol>
 {% endblock %}

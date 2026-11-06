@@ -44,6 +44,17 @@ def formato_fecha(valor):
     return valor.strftime("%d/%m/%Y %H:%M")
 
 
+@app.template_filter("foto")
+def url_foto(material, ancho=1920):
+    """URL de la foto de fondo de un material, al ancho pedido."""
+    return f"https://images.unsplash.com/{material['foto']}?auto=format&fit=crop&w={ancho}&q=70"
+
+
+def fondo(material_id):
+    """Material cuya foto se usa como fondo de una pantalla."""
+    return repo.obtener_material(material_id)
+
+
 # ---------------------------------------------------------------------------
 # Rutas
 # ---------------------------------------------------------------------------
@@ -56,7 +67,7 @@ def login():
             session["usuario_id"] = usuario["id"]
             return redirect(url_for("inicio"))
         flash("El correo o la contraseña no coinciden. Revisa los dos e inténtalo de nuevo.", "error")
-    return render_template("login.html", correo=request.form.get("correo", ""))
+    return render_template("login.html", correo=request.form.get("correo", ""), fondo=fondo(1))
 
 
 @app.route("/logout")
@@ -79,19 +90,23 @@ def inicio():
         composicion=repo.kilos_por_material(usuario["id"]),
         grafica=repo.kilos_por_mes(usuario["id"]),
         entregas=repo.entregas_de_usuario(usuario["id"])[:5],
+        fondo=repo.material_principal(usuario["id"]),
     )
 
 
 @app.route("/centros")
 @requiere_rol()
 def centros():
-    return render_template("centros.html", centros=repo.centros, materiales=repo.materiales)
+    return render_template("centros.html", centros=repo.centros, materiales=repo.materiales, fondo=fondo(2))
 
 
 @app.route("/recompensas")
 @requiere_rol()
 def recompensas():
-    return render_template("recompensas.html", recompensas=repo.recompensas)
+    # Fondo: el material principal de quien mira (o de la cooperativa si no es ciudadano)
+    usuario = usuario_actual()
+    principal = repo.material_principal(usuario["id"] if usuario["rol"] == "ciudadano" else None)
+    return render_template("recompensas.html", recompensas=repo.recompensas, fondo=principal)
 
 
 @app.route("/recompensas/<int:recompensa_id>/canjear", methods=["POST"])
@@ -110,7 +125,9 @@ def canjear(recompensa_id):
 @app.route("/ranking")
 @requiere_rol()
 def ranking():
-    return render_template("ranking.html", filas=repo.ranking())
+    filas = repo.ranking()
+    # Fondo: el material principal de quien va en primer lugar
+    return render_template("ranking.html", filas=filas, fondo=repo.material_principal(filas[0]["usuario"]["id"]))
 
 
 @app.route("/perfil")
@@ -122,6 +139,7 @@ def perfil():
         resumen=repo.resumen_usuario(usuario_id),
         entregas=repo.entregas_de_usuario(usuario_id),
         canjes=repo.canjes_de_usuario(usuario_id),
+        fondo=repo.material_principal(usuario_id),
     )
 
 
@@ -166,6 +184,8 @@ def _pantalla_entrega(previo=None):
         ciudadanos=repo.listar_ciudadanos(),
         recientes=repo.ultimas_entregas(8),
         previo=previo,
+        # Fondo: el material que más se ha recibido en las últimas entregas
+        fondo=repo.material_principal_reciente(),
     )
 
 
@@ -180,6 +200,7 @@ def admin():
         materiales=repo.materiales,
         recompensas=repo.recompensas,
         usuarios=repo.usuarios,
+        fondo=repo.material_principal(),
     )
 
 
