@@ -1,27 +1,25 @@
 {% extends "base.html" %}
 {% block titulo %}Resumen de la cooperativa{% endblock %}
 {% block contenido %}
-<h1 class="titulo text-3xl sm:text-4xl">Resumen de la cooperativa</h1>
-<p class="tenue mt-2">Todo lo recibido en los {{ stats.centros }} centros de acopio.</p>
-
-<section class="grid lg:grid-cols-[1fr_1.4fr] gap-10 mt-10 items-end">
+<section class="grid lg:grid-cols-[1.3fr_1fr] gap-10 items-end">
   <div>
-    <p class="text-lg tenue">Material recibido</p>
-    <p class="cifra text-[5.5rem] sm:text-[8rem] mt-2">{{ stats.kilos|round|int }}<span class="text-[0.4em] align-baseline"> kg</span></p>
+    <h1 class="text-xl tenue">Entre los {{ stats.centros }} centros de la cooperativa se han recibido</h1>
+    <p class="display text-[7rem] sm:text-[10rem] lg:text-[12rem] -ml-1">{{ stats.kilos|round|int }}<span class="text-[0.35em]"> kg</span></p>
+    <p class="text-xl mt-2">El material que más llega: {{ fondo.nombre|lower }}.</p>
   </div>
-  <dl class="grid grid-cols-2 sm:grid-cols-4 panel divide-x divide-linea">
+  <dl class="vidrio grid grid-cols-2">
     {% for valor, etiqueta in [(stats.usuarios, 'Ciudadanos'), (stats.entregas, 'Entregas'), (stats.canjes, 'Canjes'), (stats.co2|round|int ~ ' kg', 'CO₂ evitado')] %}
-      <div class="px-4 py-4 {{ 'border-t border-linea sm:border-t-0' if loop.index > 2 }}">
+      <div class="px-6 py-5 {{ 'border-l' if loop.index is even }} {{ 'border-t' if loop.index > 2 }}" style="border-color: rgb(var(--borde) / var(--borde-alfa))">
         <dt class="text-sm tenue">{{ etiqueta }}</dt>
-        <dd class="text-2xl font-semibold num mt-1">{{ valor }}</dd>
+        <dd class="display text-5xl mt-1">{{ valor }}</dd>
       </div>
     {% endfor %}
   </dl>
 </section>
 
-<section class="mt-12">
+<section class="mt-10">
   <h2 class="titulo text-2xl">Composición</h2>
-  <div class="franja-composicion mt-4 !h-7" role="img" aria-label="Composición de lo recibido por material">
+  <div class="composicion mt-4 !h-3" role="img" aria-label="Composición de lo recibido por material">
     {% for f in stats.por_material if f.kilos > 0 %}
       <span style="width: {{ f.porcentaje }}%; background: {{ f.material.color }}" title="{{ f.material.nombre }}: {{ f.kilos }} kg"></span>
     {% endfor %}
@@ -36,19 +34,19 @@
   </ul>
 </section>
 
-<section class="panel p-5 sm:p-6 mt-10">
+<section class="vidrio p-5 sm:p-6 mt-10">
   <h2 class="font-semibold">Kilos recibidos por mes</h2>
   <div class="h-72 mt-4"><canvas id="grafica-kilos" aria-label="Gráfica de kilos recibidos por mes"></canvas></div>
 </section>
 
 <section class="mt-10">
-  <div class="flex border-b border-linea overflow-x-auto" role="tablist">
+  <div class="flex overflow-x-auto" role="tablist" style="border-bottom: 1px solid rgb(var(--borde) / var(--borde-alfa))">
     {% for clave, texto in [('usuarios','Usuarios'),('centros','Centros'),('materiales','Materiales'),('recompensas','Recompensas')] %}
       <button type="button" role="tab" data-pestana="{{ clave }}" class="pestana whitespace-nowrap">{{ texto }}</button>
     {% endfor %}
   </div>
 
-  <div class="panel mt-4 overflow-x-auto">
+  <div class="vidrio mt-4 overflow-x-auto">
     <table class="tabla min-w-[560px] tabla-panel" data-panel="usuarios">
       <thead><tr><th>Nombre</th><th>Correo</th><th>Rol</th><th class="der">Puntos</th></tr></thead>
       <tbody>

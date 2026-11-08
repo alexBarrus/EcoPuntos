@@ -4,25 +4,25 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 {% endblock %}
 {% block contenido %}
-<h1 class="titulo text-3xl sm:text-4xl">Centros de acopio</h1>
-<p class="tenue mt-2">Elige un material para ver qué centros lo reciben.</p>
+<h1 class="display text-6xl sm:text-7xl">Centros de acopio</h1>
+<p class="text-lg tenue mt-3">Elige un material para ver qué centros lo reciben.</p>
 
-<div class="flex flex-wrap gap-2 mt-6 mb-5" role="group" aria-label="Filtrar por material">
-  <button type="button" data-material="" class="filtro campo !w-auto !py-1.5 font-medium">Todos</button>
+<div class="flex flex-wrap gap-2 mt-7 mb-6" role="group" aria-label="Filtrar por material">
+  <button type="button" data-material="" class="filtro chip">Todos</button>
   {% for m in materiales %}
-    <button type="button" data-material="{{ m.id }}" class="filtro campo !w-auto !py-1.5 font-medium inline-flex items-center gap-2">
+    <button type="button" data-material="{{ m.id }}" class="filtro chip">
       <span class="muestra" style="background: {{ m.color }}"></span>{{ m.nombre }}
     </button>
   {% endfor %}
 </div>
 
-<div class="grid lg:grid-cols-[1.8fr_1fr] gap-6">
-  <div class="panel p-1.5"><div id="mapa"></div></div>
+<div class="grid lg:grid-cols-[1.8fr_1fr] gap-5">
+  <div class="vidrio p-2"><div id="mapa"></div></div>
 
-  <ul id="lista-centros" class="panel divide-y divide-linea lg:max-h-[494px] lg:overflow-y-auto">
+  <ul id="lista-centros" class="vidrio divide lg:max-h-[516px] lg:overflow-y-auto">
     {% for c in centros %}
       <li class="centro">
-        <button type="button" class="w-full text-left px-5 py-4 hover:bg-papel" data-id="{{ c.id }}" data-materiales="{{ c.materiales|join(',') }}">
+        <button type="button" class="fila-boton w-full text-left px-5 py-4 rounded-[13px] transition-colors" data-id="{{ c.id }}" data-materiales="{{ c.materiales|join(',') }}">
           <span class="block font-semibold">{{ c.nombre }}</span>
           <span class="block text-sm tenue">{{ c.direccion }}</span>
           <span class="block text-sm tenue">{{ c.horario }}, tel. {{ c.telefono }}</span>
@@ -44,18 +44,20 @@
 <script>
   const centros = {{ centros|tojson }};
   const materiales = {{ materiales|tojson }};
+  const fondoInicial = materiales[{{ fondo.id - 1 }}];
   const mapa = L.map('mapa');
   L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; OpenStreetMap'
   }).addTo(mapa);
 
-  // Marcador: un cuadro dividido con los colores de los materiales que recibe el centro
+  // Marcador: un círculo dividido con los colores de los materiales que recibe el centro
   function icono(c) {
-    const franjas = c.materiales.map(id => `<span style="flex:1;background:${materiales[id - 1].color}"></span>`).join('');
+    const paso = 100 / c.materiales.length;
+    const partes = c.materiales.map((id, i) => `${materiales[id - 1].color} ${i * paso}% ${(i + 1) * paso}%`).join(',');
     return L.divIcon({
       className: '',
-      html: `<div style="display:flex;width:26px;height:26px;border:3px solid #fff;border-radius:3px;overflow:hidden;box-shadow:0 1px 4px rgba(0,0,0,.4)">${franjas}</div>`,
-      iconSize: [26, 26], iconAnchor: [13, 13], popupAnchor: [0, -14]
+      html: `<div style="width:24px;height:24px;border-radius:50%;border:3px solid #fff;background:conic-gradient(${partes});box-shadow:0 2px 8px rgba(0,0,0,.45)"></div>`,
+      iconSize: [24, 24], iconAnchor: [12, 12], popupAnchor: [0, -14]
     });
   }
 
@@ -67,21 +69,20 @@
   });
   mapa.fitBounds(L.latLngBounds(centros.map(c => [c.lat, c.lng])), { padding: [40, 40] });
 
+  const reducirMovimiento = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const botonesCentro = document.querySelectorAll('.centro button');
   botonesCentro.forEach(b => b.addEventListener('click', () => {
     const c = centros.find(x => x.id == b.dataset.id);
-    mapa.flyTo([c.lat, c.lng], 15);
+    if (reducirMovimiento) mapa.setView([c.lat, c.lng], 15);
+    else mapa.flyTo([c.lat, c.lng], 15, { duration: 0.8 });
     marcadores[c.id].openPopup();
   }));
 
+  // Al filtrar, la foto de fondo cambia al material elegido
   const filtros = document.querySelectorAll('.filtro');
   function filtrar(material) {
-    filtros.forEach(f => {
-      const activo = f.dataset.material === material;
-      f.setAttribute('aria-pressed', activo);
-      f.style.borderColor = activo ? 'rgb(var(--tinta))' : '';
-      f.style.boxShadow = activo ? 'inset 0 0 0 1px rgb(var(--tinta))' : '';
-    });
+    filtros.forEach(f => f.setAttribute('aria-pressed', f.dataset.material === material));
+    cambiarFondo(material ? materiales[material - 1] : fondoInicial);
     botonesCentro.forEach(b => {
       const visible = !material || b.dataset.materiales.split(',').includes(material);
       b.parentElement.classList.toggle('hidden', !visible);

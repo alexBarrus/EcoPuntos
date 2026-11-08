@@ -1,0 +1,112 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-05T19:00:00Z",
+  "title": "Design System: EcoPuntos",
+  "extensions": {
+    "colorMeta": {
+      "ink-dark-theme": { "role": "primary", "displayName": "Photograph Ink (dark theme)", "canonical": "rgb(244 246 244)" },
+      "ink-light-theme": { "role": "primary", "displayName": "Photograph Ink (light theme)", "canonical": "rgb(18 24 21)" },
+      "veil-dark": { "role": "neutral", "displayName": "Night Veil", "canonical": "rgb(6 9 8)" },
+      "veil-light": { "role": "neutral", "displayName": "Day Veil", "canonical": "rgb(238 242 237)" },
+      "material-pet": { "role": "data", "displayName": "Plástico PET" },
+      "material-paper": { "role": "data", "displayName": "Papel y cartón" },
+      "material-glass": { "role": "data", "displayName": "Vidrio" },
+      "material-aluminium": { "role": "data", "displayName": "Aluminio" },
+      "material-electronics": { "role": "data", "displayName": "Electrónicos" }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "The single figure a screen exists to show." },
+      "label": { "displayName": "Button label", "purpose": "Uppercase tracked text, buttons only." }
+    },
+    "shadows": [],
+    "motion": [
+      { "name": "ease-out", "value": "cubic-bezier(0.23, 1, 0.32, 1)", "purpose": "Press feedback, alert entry, photo crossfade." },
+      { "name": "press", "value": "transform 160ms var(--ease-out)", "purpose": "scale(0.97) on :active for every pressable." },
+      { "name": "photo-crossfade", "value": "opacity 700ms var(--ease-out)", "purpose": "Background material change; instant under reduced motion." },
+      { "name": "redemption-reveal", "value": "clip-path 520ms var(--ease-out)", "purpose": "Successful redemption slip reveals top to bottom." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary-dark",
+      "description": "The one solid action per area.",
+      "html": "<button class=\"ds-btn\">Ver recompensas</button>",
+      "css": ".ds-btn{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:10px 24px;border-radius:999px;border:1px solid #F4F6F4;background:#F4F6F4;color:#060908;font:600 0.8rem/1 Figtree,sans-serif;letter-spacing:.12em;text-transform:uppercase;transition:transform 160ms cubic-bezier(.23,1,.32,1),opacity 150ms ease}.ds-btn:hover{opacity:.88}.ds-btn:active{transform:scale(.97)}.ds-btn:focus-visible{outline:2px solid #F4F6F4;outline-offset:3px}"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Secondary actions beside the solid button.",
+      "html": "<button class=\"ds-ghost\">Buscar centro</button>",
+      "css": ".ds-ghost{display:inline-flex;align-items:center;min-height:46px;padding:10px 24px;border-radius:999px;border:1px solid rgb(244 246 244/.45);background:transparent;color:#F4F6F4;font:600 0.8rem/1 Figtree,sans-serif;letter-spacing:.12em;text-transform:uppercase;transition:transform 160ms cubic-bezier(.23,1,.32,1),background-color 150ms ease}.ds-ghost:hover{background:rgb(244 246 244/.08);border-color:rgb(244 246 244/.7)}.ds-ghost:active{transform:scale(.97)}.ds-ghost:focus-visible{outline:2px solid #F4F6F4;outline-offset:3px}"
+    },
+    {
+      "name": "Glass Panel",
+      "kind": "card",
+      "refersTo": "glass-panel-dark",
+      "description": "The only container: blurred glass with a hairline.",
+      "html": "<div class=\"ds-glass\"><span>Reciclado</span><b>68.8 kg</b></div>",
+      "css": ".ds-glass{display:flex;justify-content:space-between;align-items:baseline;gap:24px;padding:20px 24px;border-radius:14px;background:rgb(10 14 12/.56);backdrop-filter:blur(20px) saturate(1.2);border:1px solid rgb(255 255 255/.16);color:#F4F6F4;font:16px Figtree,sans-serif}.ds-glass span{color:#C4CCC7}.ds-glass b{font:300 2.25rem/1 Antonio,sans-serif}"
+    },
+    {
+      "name": "Field",
+      "kind": "input",
+      "refersTo": "field",
+      "description": "Glass input with ink focus ring.",
+      "html": "<input class=\"ds-field\" placeholder=\"ana@correo.com\">",
+      "css": ".ds-field{min-height:46px;padding:10px 14px;border-radius:10px;border:1px solid rgb(255 255 255/.22);background:rgb(10 14 12/.5);color:#F4F6F4;font:16px Figtree,sans-serif;transition:border-color 150ms ease,box-shadow 150ms ease}.ds-field:focus{outline:none;border-color:rgb(244 246 244/.7);box-shadow:0 0 0 3px rgb(244 246 244/.15)}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "Material filter; pressed floods with ink.",
+      "html": "<button class=\"ds-chip\" aria-pressed=\"true\"><i style=\"background:#4FAE6E\"></i>Vidrio</button>",
+      "css": ".ds-chip{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:6px 16px;border-radius:999px;border:1px solid rgb(255 255 255/.3);background:rgb(10 14 12/.35);color:#F4F6F4;font:500 .925rem Figtree,sans-serif}.ds-chip i{width:10px;height:10px;border-radius:999px}.ds-chip[aria-pressed=true]{background:#F4F6F4;color:#0C100E;border-color:#F4F6F4}.ds-chip:active{transform:scale(.97)}"
+    },
+    {
+      "name": "Navigation",
+      "kind": "nav",
+      "description": "Transparent header; active link in ink with a 2px underline.",
+      "html": "<nav class=\"ds-nav\"><b>EcoPuntos</b><a class=\"on\">Inicio</a><a>Centros</a><a>Recompensas</a></nav>",
+      "css": ".ds-nav{display:flex;align-items:center;gap:28px;font:500 16px Figtree,sans-serif;color:#C4CCC7}.ds-nav b{font:600 1.6rem Antonio,sans-serif;color:#F4F6F4;margin-right:12px}.ds-nav a{position:relative;padding:6px 0}.ds-nav a:hover{color:#F4F6F4}.ds-nav a.on{color:#F4F6F4}.ds-nav a.on:after{content:'';position:absolute;left:0;right:0;bottom:-2px;height:2px;background:currentColor;border-radius:2px}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Weighed Material",
+    "overview": "Every screen stands on a full-bleed photograph of the material being recycled, and the photo is a datum: it shows the material the screen is about. A directional veil gives it legibility and the work floats above on translucent glass. One tall condensed face carries the figures; the only interface colour is ink; material colours appear only as data.",
+    "keyCharacteristics": [
+      "Full-bleed material photograph under a directional veil, on every screen.",
+      "Glass panels (blur 20px, 1px hairline) as the only containers.",
+      "One solid ink pill button per area, the rest ghost pills.",
+      "Tall condensed display numerals at poster scale for the numbers that matter.",
+      "Light and dark themes swap the veil, glass and ink; the photo stays."
+    ],
+    "rules": [
+      { "name": "The Ink-Only Rule", "body": "No accent colour decorates the interface. Selection, primary action and focus are all ink; colour belongs to materials.", "section": "colors" },
+      { "name": "The Photo-Is-Data Rule", "body": "A background photo always names the material it shows (a visible credit line and the screen's copy). Never pick a photo for mood.", "section": "colors" },
+      { "name": "The One Number Rule", "body": "Display size is reserved for the single figure a screen exists to show. Supporting stats use display at 2.25–3rem inside glass.", "section": "typography" },
+      { "name": "The Three-Layer Rule", "body": "Photo, veil, glass. Nothing sits on glass except ink and data.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do set every screen on a material photograph and name that material on screen.",
+      "Do keep one solid ink button per area and make the rest ghost pills.",
+      "Do show material names next to every material colour dot.",
+      "Do keep the veil strong enough that body text on glass passes 4.5:1, including on bright photos."
+    ],
+    "donts": [
+      "Don't add drop shadows, gradients as decoration, or a coloured accent for the interface.",
+      "Don't split content into rows of identical cards; use one glass list or table.",
+      "Don't pin content to the bottom of the viewport with height spacers; start content under the header.",
+      "Don't use uppercase tracked text outside buttons."
+    ]
+  }
+}
