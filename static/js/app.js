@@ -9,6 +9,15 @@ botonTema?.addEventListener('click', () => {
   document.dispatchEvent(new Event('tema-cambiado'));
 });
 
+// Fotos de fondo: se pueden quitar para trabajar sobre un fondo liso
+const botonFondo = document.getElementById('btn-fondo');
+botonFondo?.setAttribute('aria-pressed', !document.documentElement.classList.contains('sin-foto'));
+botonFondo?.addEventListener('click', () => {
+  const sinFoto = document.documentElement.classList.toggle('sin-foto');
+  botonFondo.setAttribute('aria-pressed', !sinFoto);
+  try { localStorage.setItem('fondo', sinFoto ? 'liso' : 'foto'); } catch (e) {}
+});
+
 document.getElementById('btn-menu')?.addEventListener('click', e => {
   const menu = document.getElementById('menu-movil');
   const abierto = menu.classList.toggle('hidden') === false;

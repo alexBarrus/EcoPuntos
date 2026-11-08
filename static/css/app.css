@@ -80,6 +80,13 @@ button { user-select: none; }
 /* Pantallas con tablas o formularios largos: velo parejo y más denso */
 .escena-densa .escena::after { background: rgb(var(--velo) / 0.8); }
 
+/* Opción "sin foto": fondo liso y paneles opacos para que sigan separándose del fondo */
+.sin-foto { --vidrio-alfa: 1; }
+.dark.sin-foto { --vidrio: 25 32 28; }
+.sin-foto .escena img, .sin-foto .escena::after, .sin-foto .credito { display: none; }
+.tachado { display: none; }
+.sin-foto .tachado { display: inline; }
+
 .credito { font-size: 0.8rem; color: rgb(var(--tenue)); }
 .credito a { text-decoration: underline; text-underline-offset: 2px; }
 
