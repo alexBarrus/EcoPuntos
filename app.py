@@ -1,3 +1,4 @@
+import os
 from functools import wraps
 
 from flask import Flask, flash, redirect, render_template, request, send_from_directory, session, url_for
@@ -36,7 +37,7 @@ def requiere_rol(*roles):
 
 @app.context_processor
 def variables_globales():
-    return {"usuario": usuario_actual()}
+    return {"usuario": usuario_actual(), "escritorio": os.environ.get("ECOPUNTOS_ESCRITORIO") == "1"}
 
 
 @app.template_filter("fecha")

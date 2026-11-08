@@ -103,7 +103,8 @@ document.querySelectorAll('dialog').forEach(dialogo => dialogo.addEventListener(
 
 // ---------- PWA ----------
 
-if ('serviceWorker' in navigator) {
+// En la app de escritorio no hace falta: ya está instalada
+if ('serviceWorker' in navigator && !document.documentElement.classList.contains('app-escritorio')) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Service worker no registrado:', error));
   });
@@ -112,7 +113,8 @@ if ('serviceWorker' in navigator) {
 // El botón siempre está visible, salvo si ya se abrió como app instalada.
 // Si el navegador todavía no ofrece el aviso de instalación, se muestran los pasos manuales.
 const botonesInstalar = document.querySelectorAll('.btn-instalar');
-const yaInstalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const yaInstalada = document.documentElement.classList.contains('app-escritorio')
+  || matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 botonesInstalar.forEach(b => b.hidden = yaInstalada);
 
 function pasosInstalacion() {

@@ -1,2 +1,6 @@
 flask>=3.0
 pymysql>=1.1
+# Solo para generar la app de escritorio
+pywebview>=6.2
+pyinstaller>=6.22
+pillow>=12.0
