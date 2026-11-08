@@ -10,7 +10,7 @@ colors:
   veil-light: "#EEF2ED"
   glass-dark: "rgb(10 14 12 / 0.56)"
   glass-light: "rgb(250 251 249 / 0.74)"
-  danger-dark-theme: "#FF806E"
+  danger-dark-theme: "#FF5C52"
   danger-light-theme: "#AA261C"
   success-dark-theme: "#78DCA0"
   success-light-theme: "#186E40"
@@ -116,7 +116,7 @@ A restrained ink-on-photo palette. The material hues are data series, never chro
 - **Muted Ink** (dark `#C4CCC7`, light `#3E4843`): secondary text, labels, axis ticks.
 - **Veil** (dark `#060908`, light `#EEF2ED`): the gradient over the photograph (top band, bottom-weighted, left-weighted) and the page ground when the photo has not loaded.
 - **Glass** (dark `rgb(10 14 12 / 0.56)`, light `rgb(250 251 249 / 0.74)`): panel fill behind a 20px backdrop blur. Hairline borders use ink at 12–16%.
-- **Danger / Success** (dark `#FF806E` / `#78DCA0`, light `#AA261C` / `#186E40`): only on validation text and alert icons.
+- **Danger / Success** (dark `#FF5C52` / `#78DCA0`, light `#AA261C` / `#186E40`): on validation text and alert icons; danger also marks the sign-out action.
 
 ### Data
 - **Material hues**: Plástico PET `#4F8BE8`, Papel y cartón `#C99A5B`, Vidrio `#4FAE6E`, Aluminio `#A3ADB5`, Electrónicos `#E8693A`. Used in the composition bar, chart series, map markers and legend dots, always next to the material's name.

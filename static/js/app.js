@@ -10,28 +10,42 @@ botonTema?.addEventListener('click', () => {
 });
 
 // Fotos de fondo: se pueden quitar para trabajar sobre un fondo liso
-const botonFondo = document.getElementById('btn-fondo');
-botonFondo?.setAttribute('aria-pressed', !document.documentElement.classList.contains('sin-foto'));
-botonFondo?.addEventListener('click', () => {
+const botonesFondo = document.querySelectorAll('.alternar-fondo');
+const marcarFondo = () => botonesFondo.forEach(b =>
+  b.setAttribute('aria-pressed', !document.documentElement.classList.contains('sin-foto')));
+marcarFondo();
+botonesFondo.forEach(boton => boton.addEventListener('click', () => {
   const sinFoto = document.documentElement.classList.toggle('sin-foto');
-  botonFondo.setAttribute('aria-pressed', !sinFoto);
+  marcarFondo();
   try { localStorage.setItem('fondo', sinFoto ? 'liso' : 'foto'); } catch (e) {}
-});
+}));
 
-document.getElementById('btn-menu')?.addEventListener('click', e => {
-  const menu = document.getElementById('menu-movil');
-  const abierto = menu.classList.toggle('hidden') === false;
-  e.currentTarget.setAttribute('aria-expanded', abierto);
-  document.getElementById('barra').classList.toggle('con-fondo', abierto || scrollY > 8);
+// Menú lateral: se desliza desde la derecha, donde está el botón que lo abre
+const cajon = document.getElementById('menu-movil');
+const botonMenu = document.getElementById('btn-menu');
+
+function alternarMenu(abrir) {
+  if (!cajon) return;
+  document.documentElement.classList.toggle('menu-abierto', abrir);
+  cajon.inert = !abrir;
+  botonMenu.setAttribute('aria-expanded', abrir);
+  if (abrir) document.getElementById('btn-cerrar-menu').focus({ preventScroll: true });
+  else if (cajon.contains(document.activeElement)) botonMenu.focus({ preventScroll: true });
+}
+
+botonMenu?.addEventListener('click', () => alternarMenu(true));
+document.getElementById('btn-cerrar-menu')?.addEventListener('click', () => alternarMenu(false));
+document.getElementById('telon')?.addEventListener('click', () => alternarMenu(false));
+addEventListener('keydown', e => {
+  if (e.key === 'Escape' && document.documentElement.classList.contains('menu-abierto')) alternarMenu(false);
 });
+// Si la ventana crece hasta mostrar la navegación completa, el panel ya no hace falta
+matchMedia('(min-width: 1280px)').addEventListener('change', e => { if (e.matches) alternarMenu(false); });
 
 // El encabezado es transparente sobre la foto y toma vidrio al desplazarse
 const barra = document.getElementById('barra');
 if (barra) {
-  const actualizarBarra = () => {
-    const menuAbierto = !document.getElementById('menu-movil')?.classList.contains('hidden');
-    barra.classList.toggle('con-fondo', scrollY > 8 || menuAbierto);
-  };
+  const actualizarBarra = () => barra.classList.toggle('con-fondo', scrollY > 8);
   addEventListener('scroll', actualizarBarra, { passive: true });
   actualizarBarra();
 }
@@ -73,6 +87,20 @@ function cambiarFondo(material) {
   if (creditoAutor) creditoAutor.textContent = `${material.autor} en Unsplash`;
 }
 
+// Cerrar sesión pide confirmación; sin JavaScript el enlace sigue funcionando
+const dialogoSalir = document.getElementById('dialogo-salir');
+document.querySelectorAll('.accion-salir').forEach(enlace => enlace.addEventListener('click', e => {
+  e.preventDefault();
+  dialogoSalir.showModal();
+}));
+
+// Los diálogos también se cierran al pulsar fuera de ellos
+document.querySelectorAll('dialog').forEach(dialogo => dialogo.addEventListener('click', e => {
+  const caja = dialogo.getBoundingClientRect();
+  const fuera = e.clientX < caja.left || e.clientX > caja.right || e.clientY < caja.top || e.clientY > caja.bottom;
+  if (fuera && e.clientX !== 0) dialogo.close();
+}));
+
 // ---------- PWA ----------
 
 if ('serviceWorker' in navigator) {
@@ -81,22 +109,30 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// El navegador avisa cuando la app se puede instalar; entonces se muestra el botón.
-let avisoInstalacion = null;
+// El botón siempre está visible, salvo si ya se abrió como app instalada.
+// Si el navegador todavía no ofrece el aviso de instalación, se muestran los pasos manuales.
 const botonesInstalar = document.querySelectorAll('.btn-instalar');
+const yaInstalada = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+botonesInstalar.forEach(b => b.hidden = yaInstalada);
 
-window.addEventListener('beforeinstallprompt', evento => {
-  evento.preventDefault();
-  avisoInstalacion = evento;
-  botonesInstalar.forEach(b => b.hidden = false);
-});
+function pasosInstalacion() {
+  const ua = navigator.userAgent;
+  if (/iPhone|iPad|iPod/.test(ua)) return 'En Safari, toca Compartir y luego "Agregar a inicio".';
+  if (!window.isSecureContext) return 'Esta dirección no es segura (http), por eso el teléfono no permite instalarla por completo. Abre el menú del navegador y elige "Agregar a la pantalla principal".';
+  if (/Edg\//.test(ua)) return 'Abre el menú ⋯ de Edge (arriba a la derecha), entra a "Aplicaciones" y elige "Instalar este sitio como aplicación".';
+  if (/Chrome\//.test(ua)) return 'Abre el menú ⋮ de Chrome (arriba a la derecha), entra a "Transmitir, guardar y compartir" y elige "Instalar página como app".';
+  return 'Este navegador no permite instalar la aplicación. Ábrela en Chrome o Edge.';
+}
 
 botonesInstalar.forEach(boton => boton.addEventListener('click', async () => {
-  if (!avisoInstalacion) return;
-  avisoInstalacion.prompt();
-  await avisoInstalacion.userChoice;
-  avisoInstalacion = null;
-  botonesInstalar.forEach(b => b.hidden = true);
+  if (window.avisoInstalacion) {
+    window.avisoInstalacion.prompt();
+    await window.avisoInstalacion.userChoice;
+    window.avisoInstalacion = null;
+    return;
+  }
+  document.getElementById('pasos-instalar').textContent = pasosInstalacion();
+  document.getElementById('dialogo-instalar').showModal();
 }));
 
 window.addEventListener('appinstalled', () => botonesInstalar.forEach(b => b.hidden = true));
