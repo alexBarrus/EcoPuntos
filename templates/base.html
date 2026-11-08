@@ -32,6 +32,7 @@
       theme: { extend: { colors: { tinta: v('tinta'), tenue: v('tenue'), peligro: v('peligro'), exito: v('exito') } } }
     };
   </script>
+  <link rel="expect" href="#contenido-listo" blocking="render">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://images.unsplash.com">
@@ -124,7 +125,7 @@
   </aside>
 {% endif %}
 
-<main class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-10 sm:pt-12">
+<main id="contenido" class="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-10 sm:pt-12">
   {% with mensajes = get_flashed_messages(with_categories=true) %}
     {% for categoria, mensaje in mensajes %}
       {% if categoria == 'canje' %}
@@ -160,6 +161,7 @@
 
   {% block contenido %}{% endblock %}
 </main>
+<span id="contenido-listo" hidden></span>
 
 {% if fondo %}
   <footer class="max-w-6xl mx-auto px-4 sm:px-6 pb-6 credito text-right">

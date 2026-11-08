@@ -286,6 +286,23 @@ select.campo option { color: #121815; background: #fff; }
   .icono-boton.icono-peligro:hover { background: rgb(var(--peligro) / 0.12); }
 }
 
+/* ---------- Transición entre pantallas ---------- */
+
+/* El encabezado se queda quieto, la foto se funde y solo el contenido se mueve */
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  .barra { view-transition-name: barra; }
+  .escena { view-transition-name: escena; }
+  #contenido { view-transition-name: contenido; }
+
+  ::view-transition-group(escena) { animation-duration: 320ms; }
+  ::view-transition-old(contenido) { animation: salir-contenido 110ms ease-in both; }
+  ::view-transition-new(contenido) { animation: entrar-contenido 240ms var(--ease-out) 40ms both; }
+  ::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+}
+@keyframes salir-contenido { to { opacity: 0; } }
+@keyframes entrar-contenido { from { opacity: 0; transform: translateY(10px); } }
+
 /* ---------- Menú lateral ---------- */
 
 .telon {

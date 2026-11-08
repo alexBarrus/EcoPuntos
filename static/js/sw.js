@@ -2,7 +2,7 @@
 // Se sirve desde /sw.js para que controle toda la aplicación.
 // Cambia VERSION cada vez que modifiques CSS, JS o íconos para forzar la actualización.
 
-const VERSION = 'v8';
+const VERSION = 'v9';
 const CACHE_BASE = `ecopuntos-base-${VERSION}`;
 const CACHE_EXTERNO = `ecopuntos-externo-${VERSION}`;
 
