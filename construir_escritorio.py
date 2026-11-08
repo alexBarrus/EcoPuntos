@@ -1,4 +1,4 @@
-"""Genera dist/EcoPuntos.exe. Uso: python construir_escritorio.py"""
+"""Genera dist/EcoPuntos.exe. Uso: python construir_escritorio.py [carpeta de salida]"""
 
 import shutil
 import subprocess
@@ -10,6 +10,7 @@ from PIL import Image
 
 raiz = Path(__file__).parent
 # Carpeta corta: PyInstaller falla con rutas de trabajo muy largas en Windows
+salida = Path(sys.argv[1]) if len(sys.argv) > 1 else raiz / "dist"  # otra carpeta si el .exe anterior sigue abierto
 trabajo = Path(tempfile.gettempdir()) / "ecopuntos-build"
 shutil.rmtree(trabajo, ignore_errors=True)
 trabajo.mkdir(parents=True)
@@ -24,9 +25,9 @@ subprocess.run([
     "--add-data", f"{raiz / 'templates'};templates",
     "--add-data", f"{raiz / 'static'};static",
     "--collect-all", "webview",
-    "--distpath", str(raiz / "dist"),
+    "--distpath", str(salida),
     "--workpath", str(trabajo / "build"),
     "--specpath", str(trabajo),
     str(raiz / "escritorio.py"),
 ], check=True, cwd=raiz)
-print("Listo:", raiz / "dist" / "EcoPuntos.exe")
+print("Listo:", salida / "EcoPuntos.exe")
