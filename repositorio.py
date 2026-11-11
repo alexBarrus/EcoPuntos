@@ -5,9 +5,9 @@ Regla de seguridad: los valores nunca se pegan dentro del texto SQL.
 Siempre van aparte, con %s, para que PyMySQL los escape y evite la inyección SQL.
 """
 
-from contextlib import contextmanager
 from datetime import datetime
-from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation
+import json
 import re
 import secrets
 
@@ -24,6 +24,7 @@ CONTRASENA_MINIMA = 8
 CONTRASENA_MAXIMA = 128  # calcular el hash de un texto enorme gastaría demasiada memoria
 _FORMATO_CORREO = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 _ERROR_CORREO_REPETIDO = 1062  # código de MariaDB para un valor UNIQUE repetido
+_RECHAZO_DE_LA_BASE = 1644  # código de MariaDB para un SIGNAL de un procedimiento
 
 _TODAS = 1_000_000  # LIMIT para cuando se quieren todas las filas
 
@@ -61,17 +62,21 @@ def _consultar_uno(sql, parametros=None):
     return filas[0] if filas else None
 
 
-@contextmanager
-def _transaccion():
-    """Todo lo que se haga dentro se guarda junto (COMMIT) o, si algo falla, no se guarda nada (ROLLBACK)."""
-    with _conectar() as conexion, conexion.cursor() as cursor:
-        conexion.begin()
-        try:
-            yield cursor
-            conexion.commit()
-        except Exception:
-            conexion.rollback()
-            raise
+def _llamar(llamada, parametros, salida=None):
+    """
+    Ejecuta un procedimiento almacenado. salida es el SELECT que lee sus variables OUT.
+    Cuando una regla del procedimiento no se cumple (SIGNAL), lo convierte en un _Rechazo.
+    """
+    try:
+        with _conectar() as conexion, conexion.cursor() as cursor:
+            cursor.execute(llamada, parametros)
+            if salida:
+                cursor.execute(salida)
+                return cursor.fetchone()
+    except pymysql.err.OperationalError as error:
+        if error.args[0] == _RECHAZO_DE_LA_BASE:
+            raise _Rechazo(error.args[1])
+        raise
 
 
 def _numero(valor):
@@ -114,7 +119,7 @@ def listar_ciudadanos():
 def registrar_ciudadano(nombre, correo, barrio, contrasena, confirmacion):
     """
     Crea una cuenta nueva y devuelve (ok, mensaje).
-    El rol y los puntos los fija el servidor: un registro público nunca crea encargados ni admins.
+    El rol y los puntos los fija sp_registrar_ciudadano: un registro público nunca crea encargados ni admins.
     """
     nombre = " ".join(nombre.split())
     barrio = " ".join(barrio.split())
@@ -132,11 +137,8 @@ def registrar_ciudadano(nombre, correo, barrio, contrasena, confirmacion):
         return False, "Las contraseñas no coinciden. Escríbelas de nuevo."
 
     try:
-        with _transaccion() as cursor:
-            cursor.execute("""
-                INSERT INTO usuarios (nombre, correo, password_hash, rol, puntos, barrio)
-                VALUES (%s, %s, %s, 'ciudadano', 0, %s)
-            """, (nombre, correo, generate_password_hash(contrasena), barrio))
+        _llamar("CALL sp_registrar_ciudadano(%s, %s, %s, %s)",
+                (nombre, correo, generate_password_hash(contrasena), barrio))
     except pymysql.err.IntegrityError as error:
         # El UNIQUE de la tabla lo detecta aunque dos personas se registren al mismo tiempo.
         if error.args[0] == _ERROR_CORREO_REPETIDO:
@@ -246,27 +248,13 @@ def canjes_de_usuario(usuario_id):
 # ---------------------------------------------------------------------------
 
 def ranking():
-    filas = _consultar(f"""
-        SELECT {_COLUMNAS_USUARIO},
-               COALESCE(t.kilos, 0) AS kilos,
-               COALESCE(t.puntos_ganados, 0) AS puntos_ganados,
-               COALESCE(t.co2, 0) AS co2
-        FROM usuarios u
-        LEFT JOIN (
-            SELECT e.id_ciudadano,
-                   SUM(d.kilos) AS kilos,
-                   SUM(d.puntos) AS puntos_ganados,
-                   SUM(d.kilos * m.co2_por_kg) AS co2
-            FROM entregas e
-            JOIN detalle_entrega d ON d.id_entrega = e.id_entrega
-            JOIN materiales m ON m.id_material = d.id_material
-            GROUP BY e.id_ciudadano
-        ) t ON t.id_ciudadano = u.id_usuario
-        WHERE u.rol = 'ciudadano'
-        ORDER BY kilos DESC, u.id_usuario
+    filas = _consultar("""
+        SELECT id_usuario AS id, nombre, puntos, barrio, kilos, puntos_ganados, co2
+        FROM vw_ranking
+        ORDER BY kilos DESC, id_usuario
     """)
     return [{
-        "usuario": {clave: f[clave] for clave in ("id", "nombre", "correo", "rol", "puntos", "barrio", "centro_id")},
+        "usuario": {clave: f[clave] for clave in ("id", "nombre", "puntos", "barrio")},
         "kilos": round(float(f["kilos"]), 1),
         "puntos_ganados": int(f["puntos_ganados"]),
         "co2": round(float(f["co2"]), 1),
@@ -385,11 +373,6 @@ def estadisticas_generales():
 # Operaciones
 # ---------------------------------------------------------------------------
 
-def calcular_puntos(puntos_por_kg, kilos):
-    """Redondea igual que la pantalla: 0.5 siempre hacia arriba."""
-    return int((puntos_por_kg * kilos).quantize(Decimal("1"), rounding=ROUND_HALF_UP))
-
-
 def _normalizar_lineas(lineas):
     """
     Revisa lo que llegó del navegador, que siempre se puede alterar.
@@ -415,77 +398,25 @@ def _normalizar_lineas(lineas):
 
 
 def registrar_entrega(usuario_id, centro_id, encargado_id, lineas):
-    """lineas: lista de (material_id, kilos). Devuelve (ok, mensaje). Si algo falla no se guarda nada."""
+    """lineas: lista de (material_id, kilos). Devuelve (ok, mensaje). Las reglas viven en sp_registrar_entrega."""
     try:
         totales = _normalizar_lineas(lineas)
-        with _transaccion() as cursor:
-            # FOR UPDATE bloquea al ciudadano hasta terminar, para que dos operaciones no se pisen.
-            cursor.execute("SELECT nombre, rol FROM usuarios WHERE id_usuario = %s FOR UPDATE", (usuario_id,))
-            ciudadano = cursor.fetchone()
-            if not ciudadano or ciudadano["rol"] != "ciudadano":
-                raise _Rechazo("No hay ningún ciudadano con ese correo. Elígelo de la lista o pídele que lo confirme.")
-
-            cursor.execute("SELECT nombre FROM centros WHERE id_centro = %s", (centro_id,))
-            centro = cursor.fetchone()
-            if not centro:
-                raise _Rechazo("El centro no existe.")
-
-            marcadores = ", ".join(["%s"] * len(totales))
-            cursor.execute(f"""
-                SELECT m.id_material, m.nombre, m.puntos_por_kg, cm.id_centro IS NOT NULL AS aceptado
-                FROM materiales m
-                LEFT JOIN centro_material cm ON cm.id_material = m.id_material AND cm.id_centro = %s
-                WHERE m.id_material IN ({marcadores})
-            """, [centro_id, *totales])
-            materiales = {m["id_material"]: m for m in cursor.fetchall()}
-
-            detalles = []
-            for material_id, kilos in totales.items():
-                material = materiales.get(material_id)
-                if not material:
-                    raise _Rechazo("Uno de los materiales no existe.")
-                if not material["aceptado"]:
-                    raise _Rechazo(f"{centro['nombre']} no acepta {material['nombre']}.")
-                detalles.append((material_id, kilos, calcular_puntos(material["puntos_por_kg"], kilos)))
-
-            cursor.execute("INSERT INTO entregas (id_ciudadano, id_encargado, id_centro) VALUES (%s, %s, %s)",
-                           (usuario_id, encargado_id, centro_id))
-            id_entrega = cursor.lastrowid
-            cursor.executemany("INSERT INTO detalle_entrega (id_entrega, id_material, kilos, puntos) VALUES (%s, %s, %s, %s)",
-                               [(id_entrega, *detalle) for detalle in detalles])
-
-            puntos = sum(d[2] for d in detalles)
-            # El trigger de la bitácora lee estas dos variables.
-            cursor.execute("SET @bitacora_origen = 'entrega', @bitacora_responsable = %s", (encargado_id,))
-            cursor.execute("UPDATE usuarios SET puntos = puntos + %s WHERE id_usuario = %s", (puntos, usuario_id))
-            return True, f"Entrega registrada: {ciudadano['nombre']} ganó {puntos} puntos."
+        lineas_json = json.dumps([{"material": m, "kilos": str(k)} for m, k in totales.items()])
+        resultado = _llamar(
+            "CALL sp_registrar_entrega(%s, %s, %s, %s, @puntos, @nombre)",
+            (usuario_id, encargado_id, centro_id, lineas_json),
+            "SELECT @puntos AS puntos, @nombre AS nombre",
+        )
+        return True, f"Entrega registrada: {resultado['nombre']} ganó {resultado['puntos']} puntos."
     except _Rechazo as rechazo:
         return False, str(rechazo)
 
 
 def canjear_recompensa(usuario_id, recompensa_id):
-    """Valida puntos y stock, descuenta ambos y guarda el canje, todo o nada. Devuelve (ok, mensaje)."""
+    """Devuelve (ok, mensaje). Las reglas viven en sp_canjear_recompensa."""
     try:
-        with _transaccion() as cursor:
-            cursor.execute("SELECT costo, stock FROM recompensas WHERE id_recompensa = %s FOR UPDATE", (recompensa_id,))
-            recompensa = cursor.fetchone()
-            if not recompensa:
-                raise _Rechazo("La recompensa no existe.")
-            if recompensa["stock"] <= 0:
-                raise _Rechazo("Esta recompensa está agotada.")
-
-            cursor.execute("SELECT puntos FROM usuarios WHERE id_usuario = %s FOR UPDATE", (usuario_id,))
-            puntos = cursor.fetchone()["puntos"]
-            costo = recompensa["costo"]
-            if puntos < costo:
-                raise _Rechazo(f"Te faltan {costo - puntos} puntos para canjear esta recompensa.")
-
-            codigo = f"ECO-{secrets.token_hex(4).upper()}"
-            cursor.execute("UPDATE recompensas SET stock = stock - 1 WHERE id_recompensa = %s", (recompensa_id,))
-            cursor.execute("SET @bitacora_origen = 'canje', @bitacora_responsable = %s", (usuario_id,))
-            cursor.execute("UPDATE usuarios SET puntos = puntos - %s WHERE id_usuario = %s", (costo, usuario_id))
-            cursor.execute("INSERT INTO canjes (id_ciudadano, id_recompensa, codigo, puntos_gastados) VALUES (%s, %s, %s, %s)",
-                           (usuario_id, recompensa_id, codigo, costo))
-            return True, f"¡Canje exitoso! Tu código es {codigo}."
+        codigo = f"ECO-{secrets.token_hex(4).upper()}"
+        _llamar("CALL sp_canjear_recompensa(%s, %s, %s)", (usuario_id, recompensa_id, codigo))
+        return True, f"¡Canje exitoso! Tu código es {codigo}."
     except _Rechazo as rechazo:
         return False, str(rechazo)

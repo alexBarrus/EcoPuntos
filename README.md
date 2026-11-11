@@ -46,6 +46,27 @@ versión, cambia `13.0` por la tuya. Cada comando pide tu contraseña de MariaDB
 ```bat
 "C:\Program Files\MariaDB 13.0\bin\mariadb.exe" -u root -p --default-character-set=utf8mb4 < database\01_esquema.sql
 "C:\Program Files\MariaDB 13.0\bin\mariadb.exe" -u root -p --default-character-set=utf8mb4 < database\02_datos_prueba.sql
+"C:\Program Files\MariaDB 13.0\bin\mariadb.exe" -u root -p --default-character-set=utf8mb4 < database\03_programacion.sql
+"C:\Program Files\MariaDB 13.0\bin\mariadb.exe" -u root -p --default-character-set=utf8mb4 < database\05_mantenimiento.sql
+```
+
+Genera tres contraseñas para los usuarios de la base y guárdalas en un lugar seguro:
+
+```bat
+python -c "import secrets; [print(secrets.token_urlsafe(24)) for _ in range(3)]"
+```
+
+Abre MariaDB como administrador:
+
+```bat
+"C:\Program Files\MariaDB 13.0\bin\mariadb.exe" -u root -p --default-character-set=utf8mb4
+```
+
+Dentro de MariaDB, escribe estas dos líneas por separado, cambiando cada `CLAVE` por una de las contraseñas, y sal con `exit`:
+
+```sql
+SET @clave_app = 'CLAVE1', @clave_consulta = 'CLAVE2', @clave_admin = 'CLAVE3';
+SOURCE database/04_usuarios.sql
 ```
 
 Crea tu archivo de configuración, que nunca se sube a GitHub:
@@ -56,7 +77,7 @@ python -c "import secrets; print(secrets.token_hex(32))"
 notepad .env
 ```
 
-En `DB_PASSWORD` escribe tu contraseña de MariaDB y en `SECRET_KEY` pega el texto que generó
+En `DB_PASSWORD` escribe la contraseña de `ecopuntos_app` (CLAVE1) y en `SECRET_KEY` pega el texto que generó
 el segundo comando. Guarda y cierra.
 
 ### 4. Abrir la aplicación en el navegador
@@ -107,7 +128,46 @@ python construir_escritorio.py
 ```
 
 Cierra `EcoPuntos.exe` antes de generarlo otra vez. Si cambió algo en la carpeta `database`,
-repite los dos primeros comandos del paso 3; ten en cuenta que reinician los datos.
+repite los cuatro primeros comandos del paso 3; ten en cuenta que reinician los datos.
+Si solo cambió `03_programacion.sql`, basta con ejecutar ese, y los datos se conservan.
+
+### 8. Respaldar y dar mantenimiento
+
+Cierra la aplicación antes de restaurar. Los respaldos quedan en la carpeta `respaldos`, que no se sube a
+GitHub porque contiene correos y hashes de contraseñas.
+
+```bat
+database\respaldar.bat
+database\restaurar.bat respaldos\ecopuntos_FECHA.sql
+```
+
+`restaurar.bat` reemplaza la base actual y pide escribir `SI` antes de hacerlo. Si restauras en otra
+computadora, ejecuta después el paso de `04_usuarios.sql`, porque los usuarios no viajan en el respaldo.
+
+Para revisar y optimizar las tablas, de vez en cuando:
+
+```bat
+"C:\Program Files\MariaDB 13.0\bin\mariadb.exe" -u root -p --default-character-set=utf8mb4 < database\05_mantenimiento.sql
+```
+
+### 9. Abrir desde otros dispositivos
+
+La aplicación y MariaDB corren en una sola computadora; los demás entran por el navegador, sin instalar nada.
+
+1. Usa una computadora con el proyecto listo (pasos 1 a 3). Si no es la tuya, lleva un respaldo y restáuralo.
+2. Conecta esa computadora y los otros dispositivos a la misma red Wi-Fi o a un hotspot del celular.
+3. Abre el Símbolo del sistema **como administrador** y permite el puerto, solo la primera vez:
+
+   ```bat
+   netsh advfirewall firewall add rule name="EcoPuntos" dir=in action=allow protocol=TCP localport=5000 profile=private
+   ```
+
+4. En Windows, deja esa red como **Privada**.
+5. Ejecuta `python app.py` y busca la línea `Running on http://192.168.x.x:5000`.
+6. Abre esa dirección en los otros dispositivos.
+
+La conexión no está cifrada (`http`), así que úsala solo en una red de confianza y con contraseñas de prueba.
+En otros dispositivos la app se usa desde el navegador: instalarla como app requiere `https`.
 
 ### Si algo sale mal
 
@@ -138,9 +198,9 @@ Para mostrar estas cuentas en el inicio de sesión durante la presentación, pon
 
 ```
 app.py                    Rutas de Flask y control de permisos por rol
-repositorio.py            Consultas y transacciones con MariaDB (PyMySQL)
+repositorio.py            Consultas y llamadas a procedimientos de MariaDB (PyMySQL)
 configuracion.py          Lee los ajustes del archivo .env
-database/                 Scripts SQL: estructura y datos de prueba
+database/                 Scripts SQL, respaldo y restauración
 escritorio.py             Abre la aplicación en su propia ventana
 construir_escritorio.py   Genera dist\EcoPuntos.exe
 templates/                Pantallas HTML (Jinja2 + Tailwind)

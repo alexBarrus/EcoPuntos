@@ -87,7 +87,7 @@ function cambiarFondo(material) {
   if (creditoAutor) creditoAutor.textContent = `${material.autor} en Unsplash`;
 }
 
-// Cerrar sesión pide confirmación; sin JavaScript el enlace sigue funcionando
+// Cerrar sesión pide confirmación; el formulario del diálogo es el que la cierra
 const dialogoSalir = document.getElementById('dialogo-salir');
 document.querySelectorAll('.accion-salir').forEach(enlace => enlace.addEventListener('click', e => {
   e.preventDefault();

@@ -8,5 +8,6 @@ venv/
 .impeccable/review/
 .impeccable/questions/
 dist/
+respaldos/
 build/
 *.spec

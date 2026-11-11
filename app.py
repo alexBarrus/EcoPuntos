@@ -1,4 +1,8 @@
+from collections import defaultdict
 import os
+import secrets
+import threading
+import time
 from functools import wraps
 
 from flask import Flask, Response, flash, redirect, render_template, request, send_from_directory, session, url_for
@@ -9,6 +13,13 @@ import repositorio as repo
 
 app = Flask(__name__)
 app.secret_key = configuracion.CLAVE_SECRETA
+# Lax: el navegador no envía la sesión en formularios que vienen de otros sitios.
+app.config.update(SESSION_COOKIE_HTTPONLY=True, SESSION_COOKIE_SAMESITE="Lax")
+
+INTENTOS_FALLIDOS_DE_LOGIN = 10
+VENTANA_DE_LOGIN = 5 * 60  # segundos
+REGISTROS_POR_IP = 10
+VENTANA_DE_REGISTRO = 60 * 60  # segundos
 
 
 @app.errorhandler(OperationalError)
@@ -16,6 +27,60 @@ def base_de_datos_no_disponible(_error):
     # Texto simple: renderizar una plantilla volvería a consultar al usuario en la base de datos.
     aviso = "No se pudo conectar con la base de datos. Revisa que MariaDB esté encendido e inténtalo de nuevo."
     return Response(aviso, status=503, mimetype="text/plain")
+
+
+# ---------------------------------------------------------------------------
+# Protección contra abuso
+# ---------------------------------------------------------------------------
+
+_eventos = defaultdict(list)
+_candado = threading.Lock()
+
+
+def _limite_excedido(accion, limite, segundos):
+    """Revisa cuántas veces hizo esta acción la misma dirección IP dentro de la ventana."""
+    clave = (accion, request.remote_addr)
+    ahora = time.monotonic()
+    with _candado:
+        _eventos[clave] = [momento for momento in _eventos[clave] if ahora - momento < segundos]
+        return len(_eventos[clave]) >= limite
+
+
+def _anotar(accion):
+    with _candado:
+        _eventos[(accion, request.remote_addr)].append(time.monotonic())
+
+
+def _olvidar(accion):
+    with _candado:
+        _eventos.pop((accion, request.remote_addr), None)
+
+
+def token_csrf():
+    """Número secreto de esta sesión: otra página web no lo conoce y no puede incluirlo en un formulario."""
+    if "csrf" not in session:
+        session["csrf"] = secrets.token_urlsafe(32)
+    return session["csrf"]
+
+
+@app.before_request
+def verificar_csrf():
+    if request.method != "POST":
+        return None
+    esperado = session.get("csrf", "")
+    recibido = request.form.get("csrf", "")
+    if not esperado or not secrets.compare_digest(esperado.encode(), recibido.encode()):
+        flash("La página expiró. Inténtalo de nuevo.", "error")
+        return redirect(url_for("inicio"))
+    return None
+
+
+@app.after_request
+def cabeceras_de_seguridad(respuesta):
+    respuesta.headers.setdefault("X-Content-Type-Options", "nosniff")  # no adivinar el tipo de archivo
+    respuesta.headers.setdefault("X-Frame-Options", "DENY")  # no permitir meter la app dentro de otra página
+    respuesta.headers.setdefault("Referrer-Policy", "same-origin")  # no compartir direcciones internas
+    return respuesta
 
 
 # ---------------------------------------------------------------------------
@@ -47,7 +112,7 @@ def requiere_rol(*roles):
 @app.context_processor
 def variables_globales():
     return {"usuario": usuario_actual(), "escritorio": os.environ.get("ECOPUNTOS_ESCRITORIO") == "1",
-            "modo_demo": configuracion.MODO_DEMO}
+            "modo_demo": configuracion.MODO_DEMO, "csrf_token": token_csrf}
 
 
 @app.template_filter("fecha")
@@ -91,10 +156,15 @@ def offline():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
+        if _limite_excedido("login", INTENTOS_FALLIDOS_DE_LOGIN, VENTANA_DE_LOGIN):
+            flash("Demasiados intentos fallidos. Espera unos minutos e inténtalo de nuevo.", "error")
+            return render_template("login.html", correo=request.form.get("correo", ""), fondo=fondo(1)), 429
         usuario = repo.verificar_credenciales(request.form.get("correo", ""), request.form.get("password", ""))
         if usuario:
+            _olvidar("login")
             session["usuario_id"] = usuario["id"]
             return redirect(url_for("inicio"))
+        _anotar("login")
         flash("El correo o la contraseña no coinciden. Revisa los dos e inténtalo de nuevo.", "error")
     return render_template("login.html", correo=request.form.get("correo", ""), fondo=fondo(1))
 
@@ -106,11 +176,16 @@ def registro():
     # La contraseña nunca se devuelve a la pantalla, aunque haya un error.
     datos = {campo: request.form.get(campo, "") for campo in ("nombre", "correo", "barrio")}
     if request.method == "POST":
+        if _limite_excedido("registro", REGISTROS_POR_IP, VENTANA_DE_REGISTRO):
+            flash("Se crearon demasiadas cuentas desde esta conexión. Inténtalo más tarde.", "error")
+            return render_template("registro.html", datos=datos, contrasena_minima=repo.CONTRASENA_MINIMA,
+                                   contrasena_maxima=repo.CONTRASENA_MAXIMA, fondo=fondo(3)), 429
         ok, mensaje = repo.registrar_ciudadano(
             datos["nombre"], datos["correo"], datos["barrio"],
             request.form.get("password", ""), request.form.get("confirmacion", ""),
         )
         if ok:
+            _anotar("registro")
             session["usuario_id"] = repo.obtener_usuario_por_correo(datos["correo"])["id"]
             flash(mensaje, "exito")
             return redirect(url_for("inicio"))
@@ -119,7 +194,7 @@ def registro():
                            contrasena_maxima=repo.CONTRASENA_MAXIMA, fondo=fondo(3))
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     return redirect(url_for("login"))

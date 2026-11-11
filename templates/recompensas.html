@@ -31,6 +31,7 @@
           {% if alcanza %}
             <form method="post" action="{{ url_for('canjear', recompensa_id=r.id) }}"
                   onsubmit="return confirm('¿Canjear {{ r.nombre }} por {{ r.costo }} puntos?')">
+              <input type="hidden" name="csrf" value="{{ csrf_token() }}">
               <button class="boton w-full sm:w-auto">Canjear</button>
             </form>
           {% else %}

@@ -17,6 +17,7 @@
       <h2 class="titulo text-3xl">Crea tu cuenta</h2>
 
       <form method="post" class="mt-6 space-y-4">
+        <input type="hidden" name="csrf" value="{{ csrf_token() }}">
         <div>
           <label class="etiqueta" for="nombre">Nombre completo</label>
           <input class="campo" type="text" id="nombre" name="nombre" required minlength="2" maxlength="100"

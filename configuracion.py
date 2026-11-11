@@ -17,7 +17,7 @@ load_dotenv(CARPETA / ".env")
 BASE_DE_DATOS = {
     "host": os.environ.get("DB_HOST", "127.0.0.1"),
     "port": int(os.environ.get("DB_PORT", "3306")),
-    "user": os.environ.get("DB_USER", "root"),
+    "user": os.environ.get("DB_USER", "ecopuntos_app"),
     "password": os.environ.get("DB_PASSWORD", ""),
     "database": os.environ.get("DB_NAME", "ecopuntos"),
 }

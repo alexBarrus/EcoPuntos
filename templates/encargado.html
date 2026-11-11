@@ -8,6 +8,7 @@
     <p class="text-lg tenue mt-3">Pesa cada material por separado. Los puntos se calculan al escribir los kilos.</p>
 
     <form method="post" id="form-entrega" class="vidrio mt-8 p-5 sm:p-7">
+      <input type="hidden" name="csrf" value="{{ csrf_token() }}">
       <div class="grid sm:grid-cols-2 gap-4 [&>*]:min-w-0">
         <div>
           <label class="etiqueta" for="correo">Correo del ciudadano</label>
@@ -35,6 +36,7 @@
         </div>
         <p class="sm:hidden text-sm tenue mb-2">Materiales</p>
         <div id="lineas" class="space-y-4 sm:space-y-2"></div>
+        <p id="aviso-kilos" class="text-sm text-peligro font-medium mt-3" role="alert" hidden>Cada material admite de {{ kilos_minimos }} a {{ kilos_maximos }} kg en total.</p>
         <button type="button" id="agregar-linea" class="boton-fantasma !min-h-0 !py-2 !px-4 mt-4">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
           Agregar material
@@ -96,7 +98,11 @@
   const previo = {{ previo|tojson }};
   const contenedor = document.getElementById('lineas');
   const selectCentro = document.getElementById('centro_id');
+  const KILOS_MINIMOS = {{ kilos_minimos }};
+  const KILOS_MAXIMOS = {{ kilos_maximos }};
+  const CARACTERES_MAXIMOS = 6;  // alcanza para 100.00; el atributo maxlength no funciona en campos numéricos
   let totalPuntos = 0;
+  let kilosInvalidos = false;
 
   function opcionesMateriales(select) {
     const centro = centros.find(c => c.id == selectCentro.value);
@@ -109,18 +115,37 @@
   }
 
   function recalcular() {
-    let kilos = 0, puntos = 0;
-    contenedor.querySelectorAll('.linea').forEach(l => {
-      const k = parseFloat(l.querySelector('[name=kilos]').value) || 0;
-      const m = materiales.find(x => x.id == l.querySelector('[name=material_id]').value);
-      const p = m ? Math.round(m.puntos_por_kg * k) : 0;
-      l.querySelector('.puntos-linea').textContent = p;
-      kilos += k;
+    const lineas = [...contenedor.querySelectorAll('.linea')];
+    const campoKilos = l => l.querySelector('[name=kilos]');
+    const idMaterial = l => l.querySelector('[name=material_id]').value;
+
+    // Primero se suma por material, porque el límite aplica al total de cada uno.
+    const porMaterial = {};
+    lineas.forEach(l => {
+      const campo = campoKilos(l);
+      if (campo.value.length > CARACTERES_MAXIMOS) campo.value = campo.value.slice(0, CARACTERES_MAXIMOS);
+      porMaterial[idMaterial(l)] = (porMaterial[idMaterial(l)] || 0) + (parseFloat(campo.value) || 0);
+    });
+
+    let kilos = 0, puntos = 0, hayError = false;
+    lineas.forEach(l => {
+      const campo = campoKilos(l);
+      const k = parseFloat(campo.value) || 0;
+      const invalido = campo.validity.badInput ||
+        (campo.value !== '' && (k < KILOS_MINIMOS || porMaterial[idMaterial(l)] > KILOS_MAXIMOS));
+      const m = materiales.find(x => x.id == idMaterial(l));
+      const p = m && !invalido ? Math.round(m.puntos_por_kg * k) : 0;
+      campo.setAttribute('aria-invalid', String(invalido));
+      l.querySelector('.puntos-linea').textContent = invalido ? '—' : p;
+      if (invalido) hayError = true; else kilos += k;
       puntos += p;
     });
+
+    document.getElementById('aviso-kilos').hidden = !hayError;
     document.getElementById('total-kilos').textContent = kilos.toFixed(1);
     document.getElementById('total-puntos').textContent = puntos;
     totalPuntos = puntos;
+    kilosInvalidos = hayError;
     actualizarBoton();
     // Con un solo material no hay nada que quitar
     const unaSola = contenedor.children.length === 1;
@@ -159,8 +184,9 @@
   function nombreActual() { return ciudadanos[campoCorreo.value.trim().toLowerCase()]; }
   function actualizarBoton() {
     const nombre = nombreActual();
-    botonGuardar.disabled = !nombre;
-    botonGuardar.textContent = nombre ? `Abonar ${totalPuntos} puntos a ${nombre}` : 'Escribe el correo del ciudadano';
+    botonGuardar.disabled = !nombre || kilosInvalidos;
+    botonGuardar.textContent = kilosInvalidos ? 'Corrige los kilos para continuar'
+      : nombre ? `Abonar ${totalPuntos} puntos a ${nombre}` : 'Escribe el correo del ciudadano';
   }
   function mostrarNombre() {
     const nombre = nombreActual();
