@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}Crear cuenta{% endblock %}
+{% block contenido %}
+<div class="md:min-h-[calc(100svh-9rem)] grid md:grid-cols-[1.2fr_1fr] gap-10 md:gap-8 lg:gap-16 items-center">
+
+  <section class="pb-2">
+    <h1 class="display text-[5.5rem] sm:text-[8rem] md:text-[clamp(5rem,9.5vw,10rem)]">EcoPuntos</h1>
+    <p class="mt-5 text-xl sm:text-2xl max-w-md font-medium">Tu primer kilo empieza aquí.</p>
+    <p class="mt-3 text-lg tenue max-w-md">
+      Crea tu cuenta y da tu correo en cualquier centro de la cooperativa.
+      El encargado pesa tu reciclaje y los puntos llegan a tu saldo.
+    </p>
+  </section>
+
+  <section class="w-full max-w-md md:justify-self-end">
+    <div class="vidrio p-6 sm:p-8">
+      <h2 class="titulo text-3xl">Crea tu cuenta</h2>
+
+      <form method="post" class="mt-6 space-y-4">
+        <div>
+          <label class="etiqueta" for="nombre">Nombre completo</label>
+          <input class="campo" type="text" id="nombre" name="nombre" required minlength="2" maxlength="100"
+                 autocomplete="name" value="{{ datos.nombre }}" autofocus>
+        </div>
+        <div>
+          <label class="etiqueta" for="correo">Correo electrónico</label>
+          <input class="campo" type="email" id="correo" name="correo" required maxlength="150"
+                 autocomplete="email" value="{{ datos.correo }}">
+        </div>
+        <div>
+          <label class="etiqueta" for="barrio">Barrio</label>
+          <input class="campo" type="text" id="barrio" name="barrio" required minlength="2" maxlength="80"
+                 autocomplete="address-level3" value="{{ datos.barrio }}">
+        </div>
+        <div>
+          <label class="etiqueta" for="password">Contraseña</label>
+          <input class="campo" type="password" id="password" name="password" required
+                 minlength="{{ contrasena_minima }}" maxlength="{{ contrasena_maxima }}"
+                 autocomplete="new-password" aria-describedby="ayuda-contrasena">
+          <p id="ayuda-contrasena" class="text-sm tenue mt-1.5">Al menos {{ contrasena_minima }} caracteres.</p>
+        </div>
+        <div>
+          <label class="etiqueta" for="confirmacion">Repite la contraseña</label>
+          <input class="campo" type="password" id="confirmacion" name="confirmacion" required
+                 maxlength="{{ contrasena_maxima }}" autocomplete="new-password">
+        </div>
+        <button class="boton w-full" type="submit">Crear cuenta</button>
+      </form>
+      <p class="text-sm tenue mt-4 text-center">¿Ya tienes cuenta? <a class="enlace" href="{{ url_for('login') }}">Inicia sesión</a></p>
+    </div>
+  </section>
+</div>
+{% endblock %}

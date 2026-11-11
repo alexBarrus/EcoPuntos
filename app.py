@@ -1,12 +1,21 @@
 import os
 from functools import wraps
 
-from flask import Flask, flash, redirect, render_template, request, send_from_directory, session, url_for
+from flask import Flask, Response, flash, redirect, render_template, request, send_from_directory, session, url_for
+from pymysql.err import OperationalError
 
+import configuracion
 import repositorio as repo
 
 app = Flask(__name__)
-app.secret_key = "cambiar-esta-clave-en-produccion"
+app.secret_key = configuracion.CLAVE_SECRETA
+
+
+@app.errorhandler(OperationalError)
+def base_de_datos_no_disponible(_error):
+    # Texto simple: renderizar una plantilla volvería a consultar al usuario en la base de datos.
+    aviso = "No se pudo conectar con la base de datos. Revisa que MariaDB esté encendido e inténtalo de nuevo."
+    return Response(aviso, status=503, mimetype="text/plain")
 
 
 # ---------------------------------------------------------------------------
@@ -37,7 +46,8 @@ def requiere_rol(*roles):
 
 @app.context_processor
 def variables_globales():
-    return {"usuario": usuario_actual(), "escritorio": os.environ.get("ECOPUNTOS_ESCRITORIO") == "1"}
+    return {"usuario": usuario_actual(), "escritorio": os.environ.get("ECOPUNTOS_ESCRITORIO") == "1",
+            "modo_demo": configuracion.MODO_DEMO}
 
 
 @app.template_filter("fecha")
@@ -81,12 +91,32 @@ def offline():
 @app.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        usuario = repo.obtener_usuario_por_correo(request.form.get("correo", ""))
-        if usuario and usuario["password"] == request.form.get("password"):
+        usuario = repo.verificar_credenciales(request.form.get("correo", ""), request.form.get("password", ""))
+        if usuario:
             session["usuario_id"] = usuario["id"]
             return redirect(url_for("inicio"))
         flash("El correo o la contraseña no coinciden. Revisa los dos e inténtalo de nuevo.", "error")
     return render_template("login.html", correo=request.form.get("correo", ""), fondo=fondo(1))
+
+
+@app.route("/registro", methods=["GET", "POST"])
+def registro():
+    if usuario_actual():
+        return redirect(url_for("inicio"))
+    # La contraseña nunca se devuelve a la pantalla, aunque haya un error.
+    datos = {campo: request.form.get(campo, "") for campo in ("nombre", "correo", "barrio")}
+    if request.method == "POST":
+        ok, mensaje = repo.registrar_ciudadano(
+            datos["nombre"], datos["correo"], datos["barrio"],
+            request.form.get("password", ""), request.form.get("confirmacion", ""),
+        )
+        if ok:
+            session["usuario_id"] = repo.obtener_usuario_por_correo(datos["correo"])["id"]
+            flash(mensaje, "exito")
+            return redirect(url_for("inicio"))
+        flash(mensaje, "error")
+    return render_template("registro.html", datos=datos, contrasena_minima=repo.CONTRASENA_MINIMA,
+                           contrasena_maxima=repo.CONTRASENA_MAXIMA, fondo=fondo(3))
 
 
 @app.route("/logout")
@@ -116,7 +146,7 @@ def inicio():
 @app.route("/centros")
 @requiere_rol()
 def centros():
-    return render_template("centros.html", centros=repo.centros, materiales=repo.materiales, fondo=fondo(2))
+    return render_template("centros.html", centros=repo.listar_centros(), materiales=repo.listar_materiales(), fondo=fondo(2))
 
 
 @app.route("/recompensas")
@@ -125,7 +155,7 @@ def recompensas():
     # Fondo: el material principal de quien mira (o de la cooperativa si no es ciudadano)
     usuario = usuario_actual()
     principal = repo.material_principal(usuario["id"] if usuario["rol"] == "ciudadano" else None)
-    return render_template("recompensas.html", recompensas=repo.recompensas, fondo=principal)
+    return render_template("recompensas.html", recompensas=repo.listar_recompensas(), fondo=principal)
 
 
 @app.route("/recompensas/<int:recompensa_id>/canjear", methods=["POST"])
@@ -162,20 +192,24 @@ def perfil():
     )
 
 
+def _entero(valor):
+    try:
+        return int(valor)
+    except (TypeError, ValueError):
+        return 0
+
+
 @app.route("/encargado/entrega", methods=["GET", "POST"])
 @requiere_rol("encargado", "admin")
 def registrar_entrega():
     usuario = usuario_actual()
     if request.method == "POST":
-        lineas = []
-        for material_id, kilos in zip(request.form.getlist("material_id"), request.form.getlist("kilos")):
-            if material_id and kilos:
-                try:
-                    lineas.append((int(material_id), float(kilos)))
-                except ValueError:
-                    pass
+        lineas = [(material_id, kilos)
+                  for material_id, kilos in zip(request.form.getlist("material_id"), request.form.getlist("kilos"))
+                  if material_id and kilos]
         correo = request.form.get("correo", "")
-        centro_id = int(request.form.get("centro_id", 0))
+        # El encargado solo registra en su centro, aunque el formulario se altere desde el navegador.
+        centro_id = usuario["centro_id"] if usuario["rol"] == "encargado" else _entero(request.form.get("centro_id"))
         ciudadano = repo.obtener_usuario_por_correo(correo)
         ok, mensaje = repo.registrar_entrega(
             ciudadano["id"] if ciudadano else None,
@@ -190,19 +224,24 @@ def registrar_entrega():
         flash(mensaje, "error")
         previo = {"correo": correo, "centro_id": centro_id,
                   "lineas": [{"material_id": m, "kilos": k} for m, k in lineas]}
-        return _pantalla_entrega(previo)
+        return _pantalla_entrega(usuario, previo)
 
-    return _pantalla_entrega()
+    return _pantalla_entrega(usuario)
 
 
-def _pantalla_entrega(previo=None):
+def _pantalla_entrega(usuario, previo=None):
+    centros_visibles = repo.listar_centros()
+    if usuario["rol"] == "encargado":
+        centros_visibles = [c for c in centros_visibles if c["id"] == usuario["centro_id"]]
     return render_template(
         "encargado.html",
-        centros=repo.centros,
-        materiales=repo.materiales,
+        centros=centros_visibles,
+        materiales=repo.listar_materiales(),
         ciudadanos=repo.listar_ciudadanos(),
         recientes=repo.ultimas_entregas(8),
         previo=previo,
+        kilos_minimos=repo.KILOS_MINIMOS,
+        kilos_maximos=repo.KILOS_MAXIMOS,
         # Fondo: el material que más se ha recibido en las últimas entregas
         fondo=repo.material_principal_reciente(),
     )
@@ -215,14 +254,14 @@ def admin():
         "admin.html",
         stats=repo.estadisticas_generales(),
         grafica=repo.kilos_por_mes(),
-        centros=repo.centros,
-        materiales=repo.materiales,
-        recompensas=repo.recompensas,
-        usuarios=repo.usuarios,
+        centros=repo.listar_centros(),
+        materiales=repo.listar_materiales(),
+        recompensas=repo.listar_recompensas(),
+        usuarios=repo.listar_usuarios(),
         fondo=repo.material_principal(),
     )
 
 
 if __name__ == "__main__":
     # host="0.0.0.0" permite abrirla desde el celular en la misma red Wi-Fi.
-    app.run(host="0.0.0.0", port=5000, debug=True)
+    app.run(host="0.0.0.0", port=5000, debug=configuracion.DEPURACION)

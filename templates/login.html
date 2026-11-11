@@ -29,8 +29,10 @@
         </div>
         <button class="boton w-full" type="submit">Entrar</button>
       </form>
+      <p class="text-sm tenue mt-4 text-center">¿No tienes cuenta? <a class="enlace" href="{{ url_for('registro') }}">Regístrate</a></p>
       <button type="button" class="btn-instalar boton-fantasma w-full mt-3" hidden>Instalar EcoPuntos</button>
 
+      {% if modo_demo %}
       <div class="regla mt-7 pt-5">
         <p class="text-sm font-semibold mb-2">Cuentas de prueba</p>
         <ul class="text-sm divide">
@@ -42,6 +44,7 @@
           {% endfor %}
         </ul>
       </div>
+      {% endif %}
     </div>
   </section>
 </div>

@@ -11,7 +11,7 @@ y 13 (Acción climática).
 - Git
 - Conexión a internet: la interfaz carga estilos, fuentes, mapa y fotos desde la red
 - Acceso al repositorio, si es privado: el dueño te agrega en **Settings → Collaborators**
-- MariaDB 11.8 o superior (se usará cuando la base de datos esté lista)
+- MariaDB 11.8 o superior, encendido
 
 ## Guía paso a paso
 
@@ -38,7 +38,28 @@ pip install -r requirements.txt
 
 Sabrás que el entorno está activo porque la línea empieza con `(.venv)`.
 
-### 3. Abrir la aplicación en el navegador
+### 3. Crear la base de datos (solo la primera vez)
+
+**Atención:** el primer script borra la base `ecopuntos` si ya existe. Si tu MariaDB es otra
+versión, cambia `13.0` por la tuya. Cada comando pide tu contraseña de MariaDB.
+
+```bat
+"C:\Program Files\MariaDB 13.0\bin\mariadb.exe" -u root -p --default-character-set=utf8mb4 < database\01_esquema.sql
+"C:\Program Files\MariaDB 13.0\bin\mariadb.exe" -u root -p --default-character-set=utf8mb4 < database\02_datos_prueba.sql
+```
+
+Crea tu archivo de configuración, que nunca se sube a GitHub:
+
+```bat
+copy .env.ejemplo .env
+python -c "import secrets; print(secrets.token_hex(32))"
+notepad .env
+```
+
+En `DB_PASSWORD` escribe tu contraseña de MariaDB y en `SECRET_KEY` pega el texto que generó
+el segundo comando. Guarda y cierra.
+
+### 4. Abrir la aplicación en el navegador
 
 Cada vez que vuelvas a abrir el Símbolo del sistema, entra primero al proyecto:
 
@@ -54,9 +75,9 @@ Abre <http://localhost:5000> en Chrome o Edge y entra con una de las
 Desde un celular conectado al mismo Wi-Fi: `http://IP-DE-LA-PC:5000`. La IP se ve con el
 comando `ipconfig`, en la línea **Dirección IPv4**.
 
-### 4. Crear el programa `EcoPuntos.exe`
+### 5. Crear el programa `EcoPuntos.exe`
 
-No hace falta tener encendida la aplicación del paso 3.
+No hace falta tener encendida la aplicación del paso 4.
 
 ```bat
 cd %USERPROFILE%\EcoPuntos
@@ -67,15 +88,15 @@ python construir_escritorio.py
 Tarda uno o dos minutos. Al terminar dice `Listo:` y el archivo queda en
 `dist\EcoPuntos.exe`. El `.exe` no se sube a GitHub: cada quien lo genera con este paso.
 
-### 5. Abrir el programa
+### 6. Abrir el programa
 
 1. Entra a la carpeta `dist` del proyecto y dale doble clic a `EcoPuntos.exe`.
-   Puedes copiarlo al Escritorio o a otra computadora con Windows; no necesita Python.
+   No necesita Python, pero sí MariaDB y una copia de tu archivo `.env` en la misma carpeta que el `.exe`.
 2. Si aparece **Windows protegió su PC**, pulsa **Más información → Ejecutar de todas formas**.
    Aparece porque el programa no tiene firma digital.
 3. Se abre en su propia ventana, sin navegador.
 
-### 6. Actualizar el proyecto cuando haya cambios
+### 7. Actualizar el proyecto cuando haya cambios
 
 ```bat
 cd %USERPROFILE%\EcoPuntos
@@ -85,7 +106,8 @@ pip install -r requirements.txt
 python construir_escritorio.py
 ```
 
-Cierra `EcoPuntos.exe` antes de generarlo otra vez.
+Cierra `EcoPuntos.exe` antes de generarlo otra vez. Si cambió algo en la carpeta `database`,
+repite los dos primeros comandos del paso 3; ten en cuenta que reinician los datos.
 
 ### Si algo sale mal
 
@@ -97,10 +119,14 @@ Cierra `EcoPuntos.exe` antes de generarlo otra vez.
 | `pip install` falla compilando un paquete | Usa Python 3.14: las versiones más nuevas pueden no tener esos paquetes listos |
 | `El nombre del archivo o la extensión es demasiado largo` | Mueve el proyecto a `%USERPROFILE%\EcoPuntos`, borra `.venv` y repite el paso 2 |
 | `Acceso denegado` al crear el `.exe` | Cierra `EcoPuntos.exe` e inténtalo de nuevo |
+| `No se pudo conectar con la base de datos` | Revisa que MariaDB esté encendido y que el archivo `.env` tenga la contraseña correcta |
 | La página se ve sin estilos o sin fotos | Revisa la conexión a internet |
 | El navegador muestra una versión vieja | Pulsa **Ctrl + F5** dos veces |
 
 ## Cuentas de prueba
+
+Cualquier persona puede crear una cuenta de ciudadano con **Regístrate**, en el inicio de sesión.
+Para mostrar estas cuentas en el inicio de sesión durante la presentación, pon `ECOPUNTOS_DEMO=1` en el archivo `.env`.
 
 | Rol | Correo | Contraseña |
 |---|---|---|
@@ -112,12 +138,14 @@ Cierra `EcoPuntos.exe` antes de generarlo otra vez.
 
 ```
 app.py                    Rutas de Flask y control de permisos por rol
-repositorio.py            Acceso a datos (por ahora datos de prueba en memoria)
+repositorio.py            Consultas y transacciones con MariaDB (PyMySQL)
+configuracion.py          Lee los ajustes del archivo .env
+database/                 Scripts SQL: estructura y datos de prueba
 escritorio.py             Abre la aplicación en su propia ventana
 construir_escritorio.py   Genera dist\EcoPuntos.exe
 templates/                Pantallas HTML (Jinja2 + Tailwind)
 static/                   CSS, JavaScript, íconos y archivos de la app instalable
 ```
 
-Por ahora los datos viven en memoria y se reinician al cerrar la aplicación.
-Cuando la base de datos esté lista, solo se modifica `repositorio.py` para usar PyMySQL.
+Los datos viven en MariaDB y se conservan al cerrar la aplicación.
+Tu contraseña va solo en `.env`, que Git ignora.

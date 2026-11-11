@@ -31,7 +31,7 @@
 <section class="mt-10">
   <div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 sm:gap-4">
     <h2 class="titulo text-2xl">Lo que has separado</h2>
-    <span class="text-sm tenue">Tu material principal es {{ fondo.nombre|lower }}</span>
+    {% if resumen.kilos > 0 %}<span class="text-sm tenue">Tu material principal es {{ fondo.nombre|lower }}</span>{% endif %}
   </div>
   <div class="composicion mt-4" role="img" aria-label="Composición de tu reciclaje por material">
     {% for f in composicion if f.kilos > 0 %}

@@ -78,7 +78,7 @@
 <template id="plantilla-linea">
   <div class="linea grid grid-cols-[1fr_3.5rem_2.75rem] sm:grid-cols-[1fr_6.5rem_3.5rem_2.75rem] gap-2 items-center">
     <select class="campo min-w-0 col-span-3 sm:col-span-1" name="material_id" aria-label="Material"></select>
-    <input class="campo num min-w-0" type="number" name="kilos" min="0.1" step="0.1" required aria-label="Kilos" placeholder="kg" inputmode="decimal">
+    <input class="campo num min-w-0" type="number" name="kilos" min="{{ kilos_minimos }}" max="{{ kilos_maximos }}" step="0.1" required aria-label="Kilos" placeholder="kg" inputmode="decimal">
     <span class="puntos-linea text-right font-semibold num">0</span>
     <button type="button" class="quitar icono-boton" aria-label="Quitar material">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
